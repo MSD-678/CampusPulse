@@ -50,7 +50,7 @@
     .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .gps-status { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
 
-    /* Zoomable & Pannable Clean Campus Map */
+    /* Clean Zoomable & Pannable Campus Map */
     .campus-map {
       position: relative; width: 100%; aspect-ratio: 16 / 11; border-radius: 14px;
       border: 1.5px solid #CBD5E1; overflow: hidden; background: #0F172A;
@@ -66,14 +66,26 @@
     }
     .zone-hotspot {
       position: absolute; transform: translate(-50%, -50%);
-      background: rgba(255, 255, 255, 0.94); color: #1E293B;
-      border: 2px solid #6366F1; border-radius: 999px; padding: 3px 10px;
-      font-size: 0.7rem; font-weight: 800; cursor: pointer; white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35); transition: 0.15s ease; z-index: 5;
+      border-radius: 999px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
-    .zone-hotspot:hover {
+    .zone-hotspot.active-zone {
+      background: rgba(255, 255, 255, 0.95); color: #1E293B;
+      border: 2px solid #6366F1; padding: 3px 9px; font-size: 0.68rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35); z-index: 6;
+    }
+    .zone-hotspot.active-zone:hover {
       background: #6366F1; color: #FFFFFF; transform: translate(-50%, -50%) scale(1.08);
     }
+    .zone-hotspot.locked-zone {
+      background: rgba(15, 23, 42, 0.62); color: #E2E8F0;
+      border: 1px dashed rgba(203, 213, 225, 0.72); padding: 2px 7px; font-size: 0.58rem;
+      font-weight: 600; backdrop-filter: blur(2px); z-index: 4;
+    }
+    .zone-hotspot.locked-zone:hover {
+      background: rgba(30, 41, 59, 0.88); color: #FFFFFF;
+    }
+
     .zoom-controls {
       position: absolute; right: 12px; top: 12px; z-index: 10;
       display: flex; flex-direction: column; gap: 6px;
@@ -86,6 +98,14 @@
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); cursor: pointer;
     }
     .zoom-btn:hover { background: #F5F3FF; border-color: #6366F1; color: #6366F1; }
+
+    /* Live GPS Dot Mapped onto Image */
+    .user-dot {
+      position: absolute; width: 16px; height: 16px; border-radius: 50%;
+      background: #2563EB; border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.32), 0 0 14px rgba(37, 99, 235, 0.9);
+      transform: translate(-50%, -50%); z-index: 8; display: none; pointer-events: none;
+    }
 
     .pin {
       position: absolute; width: 16px; height: 16px; border-radius: 50%;
@@ -118,6 +138,17 @@
       transform: scale(1.02);
       box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(99,102,241,0.22);
     }
+    .fixed-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #DCFCE7; border: 1px solid #86EFAC; color: #166534;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; margin-top: 2px;
+    }
+    .btn-okay {
+      background: #15803D; color: #FFFFFF; border: none; border-radius: 6px;
+      padding: 4px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-okay:hover { background: #166534; }
+
     .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); gap: 6px; }
     .issue-title { font-size: 0.92rem; font-weight: 700; }
     .issue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 6px; }
@@ -161,7 +192,9 @@
     @media (max-width: 600px) {
       header { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
       main { padding: 14px 16px; }
-      .zone-hotspot { font-size: 0.56rem; padding: 2px 6px; }
+      .zone-hotspot.active-zone { font-size: 0.56rem; padding: 2px 6px; }
+      .zone-hotspot.locked-zone .zone-label { display: none; }
+      .zone-hotspot.locked-zone { padding: 2px 4px; font-size: 0.52rem; }
       .field-row { grid-template-columns: 1fr; }
     }
   </style>
@@ -179,7 +212,7 @@
   <main>
     <section class="panel">
       <div class="panel-title">
-        <span>Live Campus Map (Scroll / + to Zoom)</span>
+        <span>Live Campus Map</span>
         <span class="gps-status" id="gpsStatus">Tap an active zone to report</span>
       </div>
       <div class="campus-map" id="campusMap">
@@ -190,10 +223,28 @@
         </div>
         <div class="map-stage" id="mapStage">
           <img src="./Livemap_demo_clean.png" alt="Campus map" draggable="false" />
-          <button type="button" class="zone-hotspot" style="left:36%; top:28%;" onclick="selectBuilding('CSE Block')">CSE Block</button>
-          <button type="button" class="zone-hotspot" style="left:82%; top:18%;" onclick="selectBuilding('GH Mess')">GH Mess</button>
-          <button type="button" class="zone-hotspot" style="left:86%; top:24%;" onclick="selectBuilding('GH Court')">GH Court</button>
-          <button type="button" class="zone-hotspot" style="left:93%; top:20%;" onclick="selectBuilding('Senior GH')">Senior GH</button>
+
+          <!-- 4 Active Zones -->
+          <button type="button" class="zone-hotspot active-zone" style="left:36%; top:28%;" onclick="selectBuilding('CSE Block')">CSE Block</button>
+          <button type="button" class="zone-hotspot active-zone" style="left:82%; top:18%;" onclick="selectBuilding('GH Mess')">GH Mess</button>
+          <button type="button" class="zone-hotspot active-zone" style="left:86%; top:24%;" onclick="selectBuilding('GH Court')">GH Court</button>
+          <button type="button" class="zone-hotspot active-zone" style="left:93%; top:20%;" onclick="selectBuilding('Senior GH')">Senior GH</button>
+
+          <!-- Other Campus Block Labels -->
+          <button type="button" class="zone-hotspot locked-zone" style="left:49%; top:11%;" onclick="showLockedZone('Junior BH')"><span class="zone-label">Junior BH</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:11%;" onclick="showLockedZone('New BH')"><span class="zone-label">New BH</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:24%;" onclick="showLockedZone('BH Court')"><span class="zone-label">BH Court</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:70%; top:24%;" onclick="showLockedZone('Sports Ground')"><span class="zone-label">Sports Ground</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:33%; top:52%;" onclick="showLockedZone('Big Court')"><span class="zone-label">Big Court</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:46%;" onclick="showLockedZone('EEE & ECE')"><span class="zone-label">EEE &amp; ECE</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:64%;" onclick="showLockedZone('AIML Dept')"><span class="zone-label">AIML Dept</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:44%; top:78%;" onclick="showLockedZone('Idea Lab / Hall')"><span class="zone-label">Idea Lab / Hall</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:36%; top:93%;" onclick="showLockedZone('1st Year Block')"><span class="zone-label">1st Year Block</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:60%; top:92%;" onclick="showLockedZone('1st Yr Mess')"><span class="zone-label">1st Yr Mess</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:71%; top:92%;" onclick="showLockedZone('Boys Mess')"><span class="zone-label">Boys Mess</span></button>
+
+          <!-- Live GPS Blue Dot -->
+          <div class="user-dot" id="userDot" title="You are here"></div>
         </div>
       </div>
     </section>
@@ -243,7 +294,7 @@
           <div class="field">
             <label id="roomLabel">Area / Room</label>
             <select id="areaPreset"></select>
-            <input type="text" id="roomInput" placeholder="e.g. 406" style="display:none; margin-top:6px;" />
+            <input type="text" id="roomInput" placeholder="e.g. CS207" style="display:none; margin-top:6px;" />
           </div>
         </div>
 
@@ -264,7 +315,7 @@
 
         <div class="field">
           <label id="titleLabel">What's wrong?</label>
-          <input type="text" id="titleInput" placeholder="e.g. AC water leaking / Fan #4 not spinning" required />
+          <input type="text" id="titleInput" placeholder="e.g. Fan 4 not spinning / Light 7 flickering" required />
         </div>
 
         <div class="field">

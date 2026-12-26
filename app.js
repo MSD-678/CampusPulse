@@ -8,12 +8,27 @@ const buildingCoords = {
   "Senior GH": { x: 93, y: 20 }
 };
 
+// Approximate GPS bounding box matching Livemap_demo_clean.png (tweak if dot shifts slightly on campus)
+const CAMPUS_BOUNDS = {
+  north: 13.3607,
+  south: 13.3568,
+  west: 80.1388,
+  east: 80.1432
+};
+
 // Map older test report building names onto the 4 active zones
 const legacyZoneMap = {
   "Academic Block": "CSE Block",
   "Central Library": "CSE Block",
   "Girls Hostel": "Senior GH"
 };
+
+// Numbered CSE Classroom Fixtures: 9 Fans + 10 Lights
+const cseRoomAssets = [
+  ...Array.from({ length: 9 }, (_, i) => `Fan ${i + 1}`),
+  ...Array.from({ length: 10 }, (_, i) => `Light ${i + 1}`),
+  "AC", "Projector", "Wi-Fi AP", "PC / System", "Water / Sink"
+];
 
 // Exact floor, room/area, and asset rules for the 4 active zones
 const blockConfig = {
@@ -23,6 +38,7 @@ const blockConfig = {
     areasByFloor: {
       "Ground Floor": [
         "CSBS Dept (Top)",
+        "Classroom (e.g. CS101)",
         "Library (Bottom)",
         "PE Room (Right)",
         "CSE Small Seminar Hall (Right)",
@@ -31,6 +47,7 @@ const blockConfig = {
       ],
       "1st Floor": [
         "IT Dept (Top)",
+        "Classroom (e.g. CS207)",
         "Lab Bays 1–6 (Bottom)",
         "Lab Bay 7 (Left)",
         "Lab Bay 8 (Right)",
@@ -39,12 +56,13 @@ const blockConfig = {
       ],
       "2nd Floor": [
         "CSE Dept (Top)",
+        "Classroom (e.g. CS304)",
         "Big CSE Seminar Hall (Top)",
         "Girls Washroom (Top-Left)",
         "Boys Washroom (Top-Right)"
       ]
     },
-    assets: ["AC", "Fan", "Projector", "Wi-Fi AP", "PC / System", "Water / Sink", "Light"],
+    assets: cseRoomAssets,
     crowdAssets: ["Library: Quiet & Seats Open", "Library: Moderate", "Library: Full / No Seats"]
   },
   "Senior GH": {
@@ -67,7 +85,10 @@ const blockConfig = {
     areasByFloor: {
       default: ["Dining Hall", "Serving Counter", "Wash Area"]
     },
-    assets: ["Fan (1–20)", "Water Cooler", "Cleanliness", "Light"],
+    assets: [
+      ...Array.from({ length: 20 }, (_, i) => `Fan ${i + 1}`),
+      "Water Cooler", "Cleanliness", "Light"
+    ],
     crowdAssets: ["Mess: Short Queue", "Mess: Moderate Crowd", "Mess: Heavy Rush"]
   },
   "GH Court": {
@@ -92,6 +113,7 @@ let uploadedPhotoData = "";
 let issues = [];
 let toastTimer = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
+const dismissedFixedIds = new Set(JSON.parse(localStorage.getItem("cp_dismissed_fixed") || "[]"));
 
 subscribeToReports((liveReports) => {
   issues = liveReports;
@@ -110,6 +132,18 @@ function showToast(msg) {
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function showLockedZone(name) {
+  showToast(`${name} is not active yet — tap CSE Block, Senior GH, GH Mess, or GH Court.`);
+}
+
+// Remove a Fixed card/pin from this user's view when they click "Okay"
+function dismissFixed(id) {
+  dismissedFixedIds.add(String(id));
+  localStorage.setItem("cp_dismissed_fixed", JSON.stringify([...dismissedFixedIds]));
+  render();
+  showToast("Removed from your feed");
 }
 
 function updateDynamicForm() {
@@ -164,10 +198,18 @@ function syncAreaPresetAndAssets() {
   const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
   const preset = areaPreset.value || "";
 
-  if (bldg === "Senior GH" && preset === "Hostel Room (1–26)") {
+  // Show manual input for CSE Classroom codes (e.g. CS207) or Senior GH Room numbers
+  if (bldg === "CSE Block" && preset.startsWith("Classroom")) {
+    roomLabel.textContent = "Classroom Code";
+    roomInput.style.display = "block";
+    roomInput.required = true;
+    roomInput.value = "";
+    roomInput.placeholder = "e.g. CS207";
+  } else if (bldg === "Senior GH" && preset === "Hostel Room (1–26)") {
     roomLabel.textContent = "Room No. (1–26)";
     roomInput.style.display = "block";
     roomInput.required = true;
+    roomInput.value = "";
     roomInput.placeholder = "e.g. 406 or 112";
   } else {
     roomLabel.textContent = bldg === "CSE Block" ? "Area / Wing" : "Specific Area";
@@ -184,7 +226,7 @@ function syncAreaPresetAndAssets() {
     assetList = cfg.washroomAssets;
     assetLabel.textContent = "Washroom Fixture";
   } else {
-    assetLabel.textContent = "Asset / Equipment";
+    assetLabel.textContent = "Asset / Fixture";
   }
   assetInput.innerHTML = assetList.map((a) => `<option value="${a}">${a}</option>`).join("");
 
@@ -194,11 +236,13 @@ function syncAreaPresetAndAssets() {
     sevInput.value = "low";
   } else {
     titleLabel.textContent = "What's wrong?";
-    titleInput.placeholder = bldg === "GH Mess"
-      ? "e.g. Fan #4 not working"
-      : bldg === "Senior GH" && preset.includes("Washroom")
-        ? "e.g. Sink #2 tap leaking"
-        : "e.g. AC water leaking / Wi-Fi down";
+    titleInput.placeholder = bldg === "CSE Block"
+      ? "e.g. Fan 4 making loud noise / Light 7 off"
+      : bldg === "GH Mess"
+        ? "e.g. Fan 4 not working"
+        : bldg === "Senior GH" && preset.includes("Washroom")
+          ? "e.g. Sink 2 tap leaking"
+          : "e.g. AC water leaking / Wi-Fi down";
     sevInput.value = "high";
   }
 }
@@ -261,7 +305,12 @@ function matchesFilter(item) {
 function render() {
   const feed = document.getElementById("feedList");
   const mapEl = document.getElementById("mapStage");
-  const filtered = issues.filter(matchesFilter);
+
+  // Hide Fixed items that this user already acknowledged with "Okay"
+  const visible = issues.filter(
+    (item) => !(item.status === "Fixed" && dismissedFixedIds.has(String(item.id)))
+  );
+  const filtered = visible.filter(matchesFilter);
 
   document.getElementById("issueCount").textContent = `${filtered.length} Active Pin${filtered.length === 1 ? "" : "s"}`;
   mapEl.querySelectorAll(".pin").forEach((p) => p.remove());
@@ -274,7 +323,8 @@ function render() {
 
   filtered.forEach((item, idx) => {
     const statusText = item.status || "Open";
-    const pinColorClass = statusText === "Fixed" ? "low" : (item.sev || "med");
+    const isFixed = statusText === "Fixed";
+    const pinColorClass = isFixed ? "low" : (item.sev || "med");
 
     const mappedName = buildingCoords[item.bldg] ? item.bldg : legacyZoneMap[item.bldg];
     const anchor = buildingCoords[mappedName] || { x: 36, y: 28 };
@@ -286,7 +336,9 @@ function render() {
     pin.className = `pin ${pinColorClass}`;
     pin.style.left = `${px}%`;
     pin.style.top = `${py}%`;
-    pin.title = `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
+    pin.title = isFixed
+      ? `[FIXED] ${item.bldg} • ${item.room} — Click to acknowledge`
+      : `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
     pin.addEventListener("click", (e) => {
       e.stopPropagation();
       focusCard(item.id);
@@ -303,14 +355,20 @@ function render() {
       <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>${item.room}</span></div>
       <div class="issue-title">${item.title}</div>
       ${item.photo ? `<img class="thumb" src="${item.photo}" alt="Issue photo" />` : ""}
+      ${isFixed ? `
+        <div class="fixed-banner">
+          <span>This issue has been fixed!</span>
+          <button type="button" class="btn-okay" onclick="dismissFixed('${item.id}')">Okay</button>
+        </div>` : ""}
       <div class="issue-footer">
         <div class="badges">
           <span class="tag">${item.asset}</span>
           <span class="status-badge ${statusCls}">${statusText}</span>
         </div>
-        <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
-          ${isVoted ? "✓" : "+1"} (${item.votes || 1})
-        </button>
+        ${isFixed ? "" : `
+          <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
+            ${isVoted ? "✓" : "+1"} (${item.votes || 1})
+          </button>`}
       </div>`;
     feed.appendChild(card);
   });
@@ -350,8 +408,10 @@ function selectBuilding(name) {
   openModal();
 }
 
+// Map real GPS (lat, lng) onto Livemap_demo_clean.png (x%, y%)
 function detectLocation() {
   const status = document.getElementById("gpsStatus");
+  const dot = document.getElementById("userDot");
   if (!navigator.geolocation) {
     status.textContent = "GPS not supported";
     return;
@@ -359,13 +419,34 @@ function detectLocation() {
   status.textContent = "Locating...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      status.textContent = `GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-      showToast("GPS locked — tap an active zone to pin");
+      const { latitude, longitude } = pos.coords;
+      const xPct = ((longitude - CAMPUS_BOUNDS.west) / (CAMPUS_BOUNDS.east - CAMPUS_BOUNDS.west)) * 100;
+      const yPct = ((CAMPUS_BOUNDS.north - latitude) / (CAMPUS_BOUNDS.north - CAMPUS_BOUNDS.south)) * 100;
+
+      if (xPct >= 0 && xPct <= 100 && yPct >= 0 && yPct <= 100) {
+        dot.style.left = `${xPct}%`;
+        dot.style.top = `${yPct}%`;
+        dot.style.display = "block";
+
+        let closest = "CSE Block", minDist = Infinity;
+        Object.entries(buildingCoords).forEach(([name, c]) => {
+          const d = Math.hypot(c.x - xPct, c.y - yPct);
+          if (d < minDist) { minDist = d; closest = name; }
+        });
+
+        status.textContent = `Near ${closest} (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+        showToast(`GPS locked near ${closest}!`);
+      } else {
+        dot.style.display = "none";
+        status.textContent = "Outside campus map bounds";
+        showToast("You're outside campus right now — tap an active zone to report.");
+      }
     },
     () => {
       status.textContent = "GPS blocked — tap an active zone";
       showToast("Location blocked — tap an active zone instead");
-    }
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
   );
 }
 
@@ -390,7 +471,9 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
     const areaPreset = document.getElementById("areaPreset").value;
     let roomText = areaPreset;
 
-    if (bldg === "Senior GH" && areaPreset === "Hostel Room (1–26)") {
+    if (bldg === "CSE Block" && areaPreset.startsWith("Classroom")) {
+      roomText = document.getElementById("roomInput").value.trim().toUpperCase();
+    } else if (bldg === "Senior GH" && areaPreset === "Hostel Room (1–26)") {
       const val = document.getElementById("roomInput").value.trim().toUpperCase();
       roomText = val.startsWith("ROOM") ? val : `Room ${val}`;
     }
@@ -480,7 +563,9 @@ updateDynamicForm();
 
 window.setFilter = setFilter;
 window.upvote = upvote;
+window.dismissFixed = dismissFixed;
 window.selectBuilding = selectBuilding;
+window.showLockedZone = showLockedZone;
 window.detectLocation = detectLocation;
 window.openModal = openModal;
 window.closeModal = closeModal;
