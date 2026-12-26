@@ -1,4 +1,3 @@
-// app.js
 import { addReport, upvoteReport, subscribeToReports } from "./firebase-config.js";
 
 const buildingCoords = {
@@ -15,13 +14,11 @@ let issues = [];
 let toastTimer = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 
-// Real-time listener from Firestore
 subscribeToReports((liveReports) => {
   issues = liveReports;
   render();
 });
 
-// Floating toast notification helper
 function showToast(msg) {
   let el = document.getElementById("cpToast");
   if (!el) {
@@ -36,7 +33,6 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-// Scroll to & highlight feed card when its map pin is clicked
 function focusCard(id) {
   const card = document.getElementById(`card-${id}`);
   if (!card) return;
@@ -45,7 +41,6 @@ function focusCard(id) {
   setTimeout(() => card.classList.remove("highlight"), 1500);
 }
 
-// Shrink phone photos before saving to Firestore (stays well under 1 MB)
 function compressImage(file, maxWidth = 720, quality = 0.7) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -144,7 +139,6 @@ async function upvote(id) {
   showToast("Upvoted (+1)!");
 }
 
-// Photo upload with auto-compression
 const photoInput = document.getElementById("photoInput");
 if (photoInput) {
   photoInput.addEventListener("change", async (e) => {
@@ -162,7 +156,6 @@ if (photoInput) {
   });
 }
 
-// Smart Auto-Tagger
 const titleInput = document.getElementById("titleInput");
 if (titleInput) {
   titleInput.addEventListener("input", () => {

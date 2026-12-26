@@ -87,10 +87,17 @@
 
     /* Feed Cards */
     .feed-list { display: flex; flex-direction: column; gap: 12px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
-    .issue-card { border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; }
+    .issue-card {
+      border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; background: #FFFFFF;
+      display: flex; flex-direction: column; gap: 6px; transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
     .issue-card.high { border-color: var(--rose-bd); background: var(--rose-bg); }
     .issue-card.med { border-color: var(--peach-bd); background: var(--peach-bg); }
     .issue-card.low { border-color: var(--mint-bd); background: var(--mint-bg); }
+    .issue-card.highlight {
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(99,102,241,0.22);
+    }
     .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
     .issue-title { font-size: 0.92rem; font-weight: 700; }
     .issue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 6px; }
@@ -117,12 +124,8 @@
     #photoPreview { display: none; width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px; margin-top: 6px; border: 1px solid var(--lav-bd); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .btn-ghost { background: #F1F5F9; color: var(--muted); }
-    /* Polish: Pin-to-Card Highlight, Toast, Empty State & Mobile */
-    .issue-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-    .issue-card.highlight {
-      transform: scale(1.02);
-      box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(99,102,241,0.22);
-    }
+
+    /* Polish: Empty State, Toast & Mobile */
     .empty-state {
       text-align: center; padding: 36px 16px; color: var(--muted);
       font-size: 0.88rem; border: 1.5px dashed #CBD5E1; border-radius: 12px; background: #F8FAFC;
@@ -208,7 +211,7 @@
         </div>
         <div class="field"><label>What's wrong?</label><input type="text" id="titleInput" placeholder="e.g. AC water leaking onto bed" required /></div>
         <div class="field">
-          <label>Photo (Optional — for AI Auto-Tag)</label>
+          <label>Photo (Optional — auto-compressed)</label>
           <input type="file" id="photoInput" accept="image/*" />
           <img id="photoPreview" alt="Preview" />
         </div>
@@ -220,6 +223,6 @@
     </div>
   </div>
 
-<script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

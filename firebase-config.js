@@ -1,4 +1,3 @@
-// Import the functions you need from the SDKs you need
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore,
@@ -12,10 +11,7 @@ import {
   orderBy,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyDHZ2x0TW62FubB_LnS3636nZRQK1YX3Kg",
   authDomain: "campuspulse-ba925.firebaseapp.com",
@@ -25,12 +21,10 @@ const firebaseConfig = {
   appId: "1:296367135210:web:36291b547f3cf9f5cc3a93"
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 const reportsRef = collection(db, "reports");
 
-// 1. Add a new campus issue pin
 export async function addReport(data) {
   return await addDoc(reportsRef, {
     ...data,
@@ -40,19 +34,16 @@ export async function addReport(data) {
   });
 }
 
-// 2. Upvote an existing pin (+1)
 export async function upvoteReport(id) {
   const ref = doc(db, "reports", id);
   await updateDoc(ref, { votes: increment(1) });
 }
 
-// 3. Admin updates status (Open -> In Progress -> Fixed)
 export async function updateReportStatus(id, newStatus) {
   const ref = doc(db, "reports", id);
   await updateDoc(ref, { status: newStatus });
 }
 
-// 4. Real-time listener for both index.html and admin.html
 export function subscribeToReports(callback) {
   const q = query(reportsRef, orderBy("votes", "desc"));
   return onSnapshot(q, (snapshot) => {

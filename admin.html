@@ -55,6 +55,33 @@
     select.Open { background: var(--rose-bg); border-color: var(--rose-bd); color: #B91C1C; }
     select.InProgress { background: var(--peach-bg); border-color: var(--peach-bd); color: #C2410C; }
     select.Fixed { background: var(--mint-bg); border-color: var(--mint-bd); color: #15803D; }
+
+    /* Polish: Search, Photo Zoom, Empty State & Toast */
+    .search-input {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid #CBD5E1;
+      font-size: 0.82rem; color: var(--ink); background: #FDFBF7; min-width: 220px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); background: #FFFFFF; }
+    .admin-thumb {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 8px;
+      border: 1px solid #CBD5E1; cursor: pointer; transition: transform 0.15s;
+    }
+    .admin-thumb:hover { transform: scale(1.1); border-color: var(--accent); }
+    .no-photo { font-size: 0.75rem; color: #94A3B8; }
+    .empty-row td { text-align: center; padding: 32px; color: var(--muted); }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.75); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 20px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92%; max-height: 88vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1E293B; color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,0.25);
+      opacity: 0; pointer-events: none; transition: 0.25s ease; z-index: 110;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
@@ -78,17 +105,22 @@
           <button class="filter-btn" onclick="setFilter('In Progress', this)">In Progress</button>
           <button class="filter-btn" onclick="setFilter('Fixed', this)">Fixed</button>
         </div>
+        <input type="text" id="adminSearch" class="search-input" placeholder="Search room, asset, or building..." oninput="setSearch(this.value)" />
         <button class="batch-toggle" id="sortBtn" onclick="toggleSort()">Sort: Floor Batching</button>
       </div>
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>Issue</th><th>Room / Asset ID</th><th>Floor Batch</th><th>Urgency Score</th><th>Status</th></tr></thead>
+          <thead><tr><th>Issue</th><th>Photo</th><th>Room / Asset ID</th><th>Floor Batch</th><th>Urgency Score</th><th>Status</th></tr></thead>
           <tbody id="tableBody"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-<script type="module" src="./admin.js"></script>
+  <div class="lightbox" id="photoLightbox" onclick="closePhoto()">
+    <img id="lightboxImg" alt="Full issue photo" />
+  </div>
+
+  <script type="module" src="./admin.js"></script>
 </body>
 </html>

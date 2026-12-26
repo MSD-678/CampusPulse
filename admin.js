@@ -1,16 +1,30 @@
-// admin.js
 import { subscribeToReports, updateReportStatus } from "./firebase-config.js";
 
 const sevWeight = { high: 3, med: 2, low: 1 };
 let currentFilter = "All";
+let searchQuery = "";
 let sortByBatch = true;
 let reports = [];
+let toastTimer = null;
 
-// Real-time listener from Firestore
 subscribeToReports((liveReports) => {
   reports = liveReports;
   renderTable();
 });
+
+function showToast(msg) {
+  let el = document.getElementById("adminToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "adminToast";
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
 
 function getUrgency(r) {
   return (r.votes || 1) * (sevWeight[r.sev] || 1);
@@ -20,6 +34,11 @@ function setFilter(status, btn) {
   currentFilter = status;
   document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
   btn.classList.add("active");
+  renderTable();
+}
+
+function setSearch(val) {
+  searchQuery = val.trim().toLowerCase();
   renderTable();
 }
 
@@ -33,6 +52,20 @@ function toggleSort() {
 
 async function updateStatus(id, newStatus) {
   await updateReportStatus(id, newStatus);
+  showToast(`Status updated to ${newStatus}`);
+}
+
+function openPhoto(src) {
+  const box = document.getElementById("photoLightbox");
+  const img = document.getElementById("lightboxImg");
+  if (!box || !img) return;
+  img.src = src;
+  box.classList.add("open");
+}
+
+function closePhoto() {
+  const box = document.getElementById("photoLightbox");
+  if (box) box.classList.remove("open");
 }
 
 function renderTable() {
@@ -50,6 +83,14 @@ function renderTable() {
       ? [...reports]
       : reports.filter((r) => (r.status || "Open") === currentFilter);
 
+  if (searchQuery) {
+    list = list.filter((r) =>
+      `${r.bldg || ""} ${r.floor || ""} ${r.room || ""} ${r.asset || ""} ${r.title || ""}`
+        .toLowerCase()
+        .includes(searchQuery)
+    );
+  }
+
   list.sort((a, b) =>
     sortByBatch
       ? `${a.bldg} ${a.floor}`.localeCompare(`${b.bldg} ${b.floor}`) ||
@@ -57,15 +98,26 @@ function renderTable() {
       : getUrgency(b) - getUrgency(a)
   );
 
-  document.getElementById("tableBody").innerHTML = list
+  const tbody = document.getElementById("tableBody");
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No matching campus issues found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list
     .map((r) => {
       const statusText = r.status || "Open";
+      const photoCell = r.photo
+        ? `<img class="admin-thumb" src="${r.photo}" alt="Issue photo" onclick="openPhoto('${r.photo}')" title="Click to zoom" />`
+        : `<span class="no-photo">—</span>`;
+
       return `
         <tr>
           <td>
             <div class="issue-title"><span class="sev-dot sev-${r.sev || "med"}"></span>${r.title}</div>
             <div class="issue-sub">+${r.votes || 1} student upvotes</div>
           </td>
+          <td>${photoCell}</td>
           <td><strong>Room ${r.room}</strong> · ${r.asset}</td>
           <td><span class="batch-pill">${r.bldg} · ${r.floor}</span></td>
           <td><span class="score-pill">${getUrgency(r)}</span></td>
@@ -81,7 +133,9 @@ function renderTable() {
     .join("");
 }
 
-// Expose functions for HTML onclick/onchange handlers
 window.setFilter = setFilter;
+window.setSearch = setSearch;
 window.toggleSort = toggleSort;
 window.updateStatus = updateStatus;
+window.openPhoto = openPhoto;
+window.closePhoto = closePhoto;
