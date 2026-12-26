@@ -30,14 +30,16 @@
     }
     .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 8px #22C55E; }
     .nav-actions { display: flex; gap: 10px; align-items: center; }
-    button {
+    button, .nav-link {
       cursor: pointer; border-radius: 10px; padding: 8px 14px; font-weight: 600;
-      font-size: 0.85rem; transition: 0.15s ease; border: 1px solid transparent;
+      font-size: 0.85rem; transition: 0.15s ease; border: 1px solid transparent; text-decoration: none;
     }
     .btn-gps { background: var(--sky-bg); border-color: var(--sky-bd); color: var(--ink); }
     .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(99,102,241,0.25); }
+    .nav-link { background: var(--lav-bg); border-color: var(--lav-bd); color: var(--accent); }
+
     main {
-      display: grid; grid-template-columns: 1.9fr 1fr; gap: 20px;
+      display: grid; grid-template-columns: 1.85fr 1fr; gap: 20px;
       padding: 22px 28px; max-width: 1360px; margin: 0 auto;
     }
     @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
@@ -47,8 +49,10 @@
     }
     .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .gps-status { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+
+    /* Map */
     .campus-map {
-      position: relative; height: 470px; border-radius: 14px;
+      position: relative; height: 480px; border-radius: 14px;
       background: radial-gradient(circle at 20% 20%, var(--lav-bg), transparent 45%),
                   radial-gradient(circle at 80% 80%, var(--mint-bg), transparent 45%), #F8FAFC;
       border: 1px dashed #CBD5E1; overflow: hidden;
@@ -72,25 +76,45 @@
       border: 2px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,0.2);
       transform: translate(-50%,-50%); display: none;
     }
-    .feed-list { display: flex; flex-direction: column; gap: 12px; max-height: 470px; overflow-y: auto; padding-right: 4px; }
+
+    /* Filter Pills */
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--muted);
+    }
+    .filter-pill.active { background: var(--lav-bg); border-color: var(--accent); color: var(--accent); }
+
+    /* Feed Cards */
+    .feed-list { display: flex; flex-direction: column; gap: 12px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
     .issue-card { border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; }
     .issue-card.high { border-color: var(--rose-bd); background: var(--rose-bg); }
     .issue-card.med { border-color: var(--peach-bd); background: var(--peach-bg); }
     .issue-card.low { border-color: var(--mint-bd); background: var(--mint-bg); }
     .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
     .issue-title { font-size: 0.92rem; font-weight: 700; }
-    .issue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
-    .tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.8); border: 1px solid #CBD5E1; font-weight: 600; }
+    .issue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 6px; }
+    .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.85); border: 1px solid #CBD5E1; font-weight: 600; }
+    .status-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .status-Open { background: #FEE2E2; color: #B91C1C; }
+    .status-InProgress { background: #FFEDD5; color: #C2410C; }
+    .status-Fixed { background: #DCFCE7; color: #15803D; }
+
     .upvote-btn { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--ink); }
-    .upvote-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .upvote-btn.voted { background: var(--lav-bg); border-color: var(--accent); color: var(--accent); }
+    .thumb { width: 100%; max-height: 110px; object-fit: cover; border-radius: 8px; margin-top: 4px; border: 1px solid rgba(0,0,0,0.08); }
+
+    /* Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; align-items: center; justify-content: center; z-index: 50; }
     .modal-backdrop.open { display: flex; }
-    .modal { background: var(--card); border-radius: 16px; padding: 22px; width: 92%; max-width: 440px; border: 1.5px solid var(--lav-bd); }
+    .modal { background: var(--card); border-radius: 16px; padding: 22px; width: 92%; max-width: 440px; border: 1.5px solid var(--lav-bd); max-height: 92vh; overflow-y: auto; }
     .modal h3 { margin-bottom: 14px; font-size: 1.1rem; }
     .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
     input, select { padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 0.88rem; color: var(--ink); background: #FDFBF7; }
+    #photoPreview { display: none; width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px; margin-top: 6px; border: 1px solid var(--lav-bd); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .btn-ghost { background: #F1F5F9; color: var(--muted); }
   </style>
@@ -99,6 +123,7 @@
   <header>
     <div class="brand">CampusPulse <span class="live-pill"><span class="live-dot"></span> LIVE</span></div>
     <div class="nav-actions">
+      <a href="admin.html" class="nav-link">Admin Board</a>
       <button class="btn-gps" onclick="detectLocation()">Use Live Location</button>
       <button class="btn-primary" onclick="openModal()">+ Report Issue</button>
     </div>
@@ -123,7 +148,13 @@
     <section class="panel">
       <div class="panel-title">
         <span>Live Feed</span>
-        <span class="gps-status" id="issueCount">3 Active Pins</span>
+        <span class="gps-status" id="issueCount">0 Active Pins</span>
+      </div>
+      <div class="filter-row">
+        <button class="filter-pill active" onclick="setFilter('All', this)">All</button>
+        <button class="filter-pill" onclick="setFilter('High', this)">High Priority</button>
+        <button class="filter-pill" onclick="setFilter('Crowd', this)">Crowd</button>
+        <button class="filter-pill" onclick="setFilter('Wi-Fi', this)">Wi-Fi</button>
       </div>
       <div class="feed-list" id="feedList"></div>
     </section>
@@ -154,6 +185,11 @@
           </div>
         </div>
         <div class="field"><label>What's wrong?</label><input type="text" id="titleInput" placeholder="e.g. AC water leaking onto bed" required /></div>
+        <div class="field">
+          <label>Photo (Optional — for AI Auto-Tag)</label>
+          <input type="file" id="photoInput" accept="image/*" />
+          <img id="photoPreview" alt="Preview" />
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
           <button type="submit" class="btn-primary">Pin to Map</button>
@@ -162,66 +198,6 @@
     </div>
   </div>
 
-  <script>
-    const buildingCoords = {
-      "Academic Block": { x: 21, y: 28 }, "Girls Hostel": { x: 57, y: 22 },
-      "Central Library": { x: 74, y: 59 }, "Campus Canteen": { x: 29, y: 74 }, "Computer Labs": { x: 62, y: 86 }
-    };
-    let issues = [
-      { id: 1, bldg: "Girls Hostel", floor: "4th Floor", room: "406", asset: "AC-2", title: "AC water leaking onto mattress", sev: "high", votes: 14, x: 52, y: 20 },
-      { id: 2, bldg: "Girls Hostel", floor: "4th Floor", room: "Bath 4", asset: "Geyser-1", title: "No hot water in bathroom", sev: "med", votes: 28, x: 64, y: 26 },
-      { id: 3, bldg: "Central Library", floor: "1st Floor", room: "Main", asset: "Crowd", title: "Library: Quiet & seats open", sev: "low", votes: 8, x: 74, y: 59 }
-    ];
-    function render() {
-      const feed = document.getElementById("feedList");
-      const map = document.getElementById("campusMap");
-      document.getElementById("issueCount").textContent = `${issues.length} Active Pins`;
-      map.querySelectorAll(".pin").forEach(p => p.remove());
-      feed.innerHTML = "";
-      issues.forEach(item => {
-        const pin = document.createElement("div");
-        pin.className = `pin ${item.sev}`;
-        pin.style.left = `${item.x}%`; pin.style.top = `${item.y}%`;
-        pin.title = `${item.bldg} • Room ${item.room} • ${item.asset}: ${item.title}`;
-        map.appendChild(pin);
-        const card = document.createElement("div");
-        card.className = `issue-card ${item.sev}`;
-        card.innerHTML = `
-          <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>Room ${item.room}</span></div>
-          <div class="issue-title">${item.title}</div>
-          <div class="issue-footer"><span class="tag">${item.asset}</span><button class="upvote-btn" onclick="upvote(${item.id})">+1 (${item.votes})</button></div>`;
-        feed.appendChild(card);
-      });
-    }
-    function upvote(id) {
-      const found = issues.find(i => i.id === id);
-      if (found) { found.votes += 1; issues.sort((a,b) => b.votes - a.votes); render(); }
-    }
-    function selectBuilding(name) { document.getElementById("bldgInput").value = name; openModal(); }
-    function detectLocation() {
-      const status = document.getElementById("gpsStatus"), dot = document.getElementById("userDot");
-      if (!navigator.geolocation) { status.textContent = "GPS not supported"; return; }
-      status.textContent = "Locating...";
-      navigator.geolocation.getCurrentPosition(
-        pos => { status.textContent = `GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`; dot.style.left = "48%"; dot.style.top = "48%"; dot.style.display = "block"; },
-        () => { status.textContent = "GPS blocked — click a building manually"; }
-      );
-    }
-    function openModal() { document.getElementById("reportModal").classList.add("open"); }
-    function closeModal() { document.getElementById("reportModal").classList.remove("open"); }
-    document.getElementById("reportForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const bldg = document.getElementById("bldgInput").value;
-      const base = buildingCoords[bldg] || { x: 50, y: 50 };
-      issues.unshift({
-        id: Date.now(), bldg, floor: document.getElementById("floorInput").value.trim(),
-        room: document.getElementById("roomInput").value.trim(), asset: document.getElementById("assetInput").value.trim(),
-        title: document.getElementById("titleInput").value.trim(), sev: document.getElementById("sevInput").value,
-        votes: 1, x: Math.min(92, Math.max(8, base.x + (Math.random()-0.5)*10)), y: Math.min(90, Math.max(10, base.y + (Math.random()-0.5)*8))
-      });
-      e.target.reset(); closeModal(); render();
-    });
-    render();
-  </script>
+<script type="module" src="./app.js"></script>
 </body>
 </html>

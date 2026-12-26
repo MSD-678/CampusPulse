@@ -89,54 +89,6 @@
     </section>
   </main>
 
-  <script>
-    const sevWeight = { high: 3, med: 2, low: 1 };
-    let currentFilter = "All", sortByBatch = true;
-    let reports = [
-      { id: "1", bldg: "Girls Hostel", floor: "4th Floor", room: "406", asset: "AC-2", title: "AC water leaking onto mattress", sev: "high", votes: 14, status: "Open" },
-      { id: "2", bldg: "Girls Hostel", floor: "4th Floor", room: "Bath 4", asset: "Geyser-1", title: "No hot water in bathroom", sev: "med", votes: 28, status: "In Progress" },
-      { id: "3", bldg: "Academic Block", floor: "2nd Floor", room: "204", asset: "Wi-Fi AP-4", title: "Weak Wi-Fi dead zone", sev: "med", votes: 11, status: "Open" },
-      { id: "4", bldg: "Computer Labs", floor: "1st Floor", room: "Lab 3", asset: "Fan-5", title: "Fan stopped rotating", sev: "low", votes: 5, status: "Fixed" }
-    ];
-    function getUrgency(r) { return r.votes * (sevWeight[r.sev] || 1); }
-    function setFilter(status, btn) {
-      currentFilter = status;
-      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active"); renderTable();
-    }
-    function toggleSort() {
-      sortByBatch = !sortByBatch;
-      document.getElementById("sortBtn").textContent = sortByBatch ? "Sort: Floor Batching" : "Sort: Highest Urgency";
-      renderTable();
-    }
-    function updateStatus(id, newStatus) {
-      const item = reports.find(r => r.id === id);
-      if (item) { item.status = newStatus; renderTable(); }
-    }
-    function renderTable() {
-      const active = reports.filter(r => r.status !== "Fixed");
-      const fixed = reports.filter(r => r.status === "Fixed");
-      document.getElementById("kpiActive").textContent = active.length;
-      document.getElementById("kpiBatches").textContent = new Set(active.map(r => `${r.bldg} - ${r.floor}`)).size;
-      document.getElementById("kpiFixed").textContent = fixed.length;
-      let list = currentFilter === "All" ? [...reports] : reports.filter(r => r.status === currentFilter);
-      list.sort((a,b) => sortByBatch ? (`${a.bldg} ${a.floor}`).localeCompare(`${b.bldg} ${b.floor}`) || getUrgency(b) - getUrgency(a) : getUrgency(b) - getUrgency(a));
-      document.getElementById("tableBody").innerHTML = list.map(r => `
-        <tr>
-          <td><div class="issue-title"><span class="sev-dot sev-${r.sev}"></span>${r.title}</div><div class="issue-sub">+${r.votes} student upvotes</div></td>
-          <td><strong>Room ${r.room}</strong> · ${r.asset}</td>
-          <td><span class="batch-pill">${r.bldg} · ${r.floor}</span></td>
-          <td><span class="score-pill">${getUrgency(r)}</span></td>
-          <td>
-            <select class="status-select ${r.status.replace(/\s+/g,'')}" onchange="updateStatus('${r.id}', this.value)">
-              <option value="Open" ${r.status==="Open"?"selected":""}>Open</option>
-              <option value="In Progress" ${r.status==="In Progress"?"selected":""}>In Progress</option>
-              <option value="Fixed" ${r.status==="Fixed"?"selected":""}>Fixed</option>
-            </select>
-          </td>
-        </tr>`).join("");
-    }
-    renderTable();
-  </script>
+<script type="module" src="./admin.js"></script>
 </body>
 </html>
