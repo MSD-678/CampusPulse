@@ -12,6 +12,7 @@ const buildingCoords = {
 let activeFilter = "All";
 let uploadedPhotoData = "";
 let issues = [];
+let toastTimer = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 
 // Real-time listener from Firestore
@@ -19,6 +20,30 @@ subscribeToReports((liveReports) => {
   issues = liveReports;
   render();
 });
+
+// Floating toast notification helper
+function showToast(msg) {
+  let el = document.getElementById("cpToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "cpToast";
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+// Scroll to & highlight feed card when its map pin is clicked
+function focusCard(id) {
+  const card = document.getElementById(`card-${id}`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("highlight");
+  setTimeout(() => card.classList.remove("highlight"), 1500);
+}
 
 // Shrink phone photos before saving to Firestore (stays well under 1 MB)
 function compressImage(file, maxWidth = 720, quality = 0.7) {
@@ -61,9 +86,14 @@ function render() {
   const map = document.getElementById("campusMap");
   const filtered = issues.filter(matchesFilter);
 
-  document.getElementById("issueCount").textContent = `${filtered.length} Active Pins`;
+  document.getElementById("issueCount").textContent = `${filtered.length} Active Pin${filtered.length === 1 ? "" : "s"}`;
   map.querySelectorAll(".pin").forEach((p) => p.remove());
   feed.innerHTML = "";
+
+  if (filtered.length === 0) {
+    feed.innerHTML = `<div class="empty-state">No issues under <strong>${activeFilter}</strong> right now.</div>`;
+    return;
+  }
 
   filtered.forEach((item) => {
     const statusText = item.status || "Open";
@@ -74,12 +104,17 @@ function render() {
     pin.style.left = `${item.x ?? 50}%`;
     pin.style.top = `${item.y ?? 50}%`;
     pin.title = `[${statusText}] ${item.bldg} • Room ${item.room} • ${item.asset}: ${item.title}`;
+    pin.addEventListener("click", (e) => {
+      e.stopPropagation();
+      focusCard(item.id);
+    });
     map.appendChild(pin);
 
     const isVoted = votedIds.has(String(item.id));
     const statusCls = "status-" + statusText.replace(/\s+/g, "");
 
     const card = document.createElement("div");
+    card.id = `card-${item.id}`;
     card.className = `issue-card ${pinColorClass}`;
     card.innerHTML = `
       <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>Room ${item.room}</span></div>
@@ -99,10 +134,14 @@ function render() {
 }
 
 async function upvote(id) {
-  if (votedIds.has(String(id))) return;
+  if (votedIds.has(String(id))) {
+    showToast("You already upvoted this issue");
+    return;
+  }
   votedIds.add(String(id));
   localStorage.setItem("cp_voted", JSON.stringify([...votedIds]));
   await upvoteReport(id);
+  showToast("Upvoted (+1)!");
 }
 
 // Photo upload with auto-compression
@@ -119,10 +158,11 @@ if (photoInput) {
     uploadedPhotoData = await compressImage(file);
     preview.src = uploadedPhotoData;
     preview.style.display = "block";
+    showToast("Photo compressed & ready");
   });
 }
 
-// Smart Auto-Tagger (auto-sets Severity & suggests Asset ID from description)
+// Smart Auto-Tagger
 const titleInput = document.getElementById("titleInput");
 if (titleInput) {
   titleInput.addEventListener("input", () => {
@@ -167,9 +207,11 @@ function detectLocation() {
       dot.style.left = "48%";
       dot.style.top = "48%";
       dot.style.display = "block";
+      showToast("Live GPS locked!");
     },
     () => {
       status.textContent = "GPS blocked — click a building manually";
+      showToast("Location blocked — tap a building instead");
     }
   );
 }
@@ -179,29 +221,41 @@ function closeModal() { document.getElementById("reportModal").classList.remove(
 
 document.getElementById("reportForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const bldg = document.getElementById("bldgInput").value;
-  const base = buildingCoords[bldg] || { x: 50, y: 50 };
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Pinning...";
 
-  await addReport({
-    bldg,
-    floor: document.getElementById("floorInput").value.trim(),
-    room: document.getElementById("roomInput").value.trim(),
-    asset: document.getElementById("assetInput").value.trim(),
-    title: document.getElementById("titleInput").value.trim(),
-    sev: document.getElementById("sevInput").value,
-    photo: uploadedPhotoData,
-    x: Math.min(92, Math.max(8, base.x + (Math.random() - 0.5) * 10)),
-    y: Math.min(90, Math.max(10, base.y + (Math.random() - 0.5) * 8))
-  });
+  try {
+    const bldg = document.getElementById("bldgInput").value;
+    const base = buildingCoords[bldg] || { x: 50, y: 50 };
 
-  uploadedPhotoData = "";
-  const preview = document.getElementById("photoPreview");
-  if (preview) preview.style.display = "none";
-  e.target.reset();
-  closeModal();
+    await addReport({
+      bldg,
+      floor: document.getElementById("floorInput").value.trim(),
+      room: document.getElementById("roomInput").value.trim(),
+      asset: document.getElementById("assetInput").value.trim(),
+      title: document.getElementById("titleInput").value.trim(),
+      sev: document.getElementById("sevInput").value,
+      photo: uploadedPhotoData,
+      x: Math.min(92, Math.max(8, base.x + (Math.random() - 0.5) * 10)),
+      y: Math.min(90, Math.max(10, base.y + (Math.random() - 0.5) * 8))
+    });
+
+    uploadedPhotoData = "";
+    const preview = document.getElementById("photoPreview");
+    if (preview) preview.style.display = "none";
+    e.target.reset();
+    closeModal();
+    showToast(`Pinned to ${bldg}!`);
+  } catch (err) {
+    console.error(err);
+    showToast("Failed to save — try again");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Pin to Map";
+  }
 });
 
-// Expose functions for HTML onclick buttons
 window.setFilter = setFilter;
 window.upvote = upvote;
 window.selectBuilding = selectBuilding;
