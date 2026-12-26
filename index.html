@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CampusPulse — Live Campus Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #FDFBF7; --card: #FFFFFF; --ink: #1E293B; --muted: #475569;
@@ -41,43 +39,63 @@
     .nav-link { background: var(--lav-bg); border-color: var(--lav-bd); color: var(--accent); }
 
     main {
-      display: grid; grid-template-columns: 1.85fr 1fr; gap: 20px;
-      padding: 22px 28px; max-width: 1360px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.95fr 1fr; gap: 20px;
+      padding: 22px 28px; max-width: 1400px; margin: 0 auto;
     }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
     .panel {
       background: var(--card); border: 1.5px solid #E2E8F0; border-radius: 16px;
       padding: 18px; box-shadow: 0 10px 25px rgba(148,163,184,0.08);
     }
-    .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .gps-status { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
 
-    /* Map */
+    /* Zoomable & Pannable Clean Campus Map */
     .campus-map {
-      position: relative; height: 480px; border-radius: 14px;
-      background: radial-gradient(circle at 20% 20%, var(--lav-bg), transparent 45%),
-                  radial-gradient(circle at 80% 80%, var(--mint-bg), transparent 45%), #F8FAFC;
-      border: 1px dashed #CBD5E1; overflow: hidden;
+      position: relative; width: 100%; aspect-ratio: 16 / 11; border-radius: 14px;
+      border: 1.5px solid #CBD5E1; overflow: hidden; background: #0F172A;
+      cursor: grab; user-select: none; touch-action: none;
     }
-    .building {
-      position: absolute; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 14px;
-      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
-      cursor: pointer; transition: 0.15s ease; box-shadow: 0 4px 12px rgba(15,23,42,0.04);
+    .campus-map:active { cursor: grabbing; }
+    .map-stage {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      transform-origin: 0 0; will-change: transform;
     }
-    .building:hover { border-color: var(--accent); background: var(--lav-bg); }
+    .map-stage img {
+      width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;
+    }
+    .zone-hotspot {
+      position: absolute; transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.94); color: #1E293B;
+      border: 2px solid #6366F1; border-radius: 999px; padding: 3px 10px;
+      font-size: 0.7rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35); transition: 0.15s ease; z-index: 5;
+    }
+    .zone-hotspot:hover {
+      background: #6366F1; color: #FFFFFF; transform: translate(-50%, -50%) scale(1.08);
+    }
+    .zoom-controls {
+      position: absolute; right: 12px; top: 12px; z-index: 10;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .zoom-btn {
+      width: 34px; height: 34px; padding: 0; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.95); color: #1E293B;
+      border: 1.5px solid #CBD5E1; font-size: 1rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); cursor: pointer;
+    }
+    .zoom-btn:hover { background: #F5F3FF; border-color: #6366F1; color: #6366F1; }
+
     .pin {
-      position: absolute; width: 18px; height: 18px; border-radius: 50%;
-      transform: translate(-50%,-50%); cursor: pointer; border: 2px solid #FFFFFF; transition: transform 0.15s;
+      position: absolute; width: 16px; height: 16px; border-radius: 50%;
+      transform: translate(-50%,-50%); cursor: pointer; border: 2px solid #FFFFFF;
+      z-index: 7; transition: transform 0.15s;
     }
-    .pin:hover { transform: translate(-50%,-50%) scale(1.25); }
-    .pin.high { background: #EF4444; box-shadow: 0 0 12px rgba(239,68,68,0.6); }
-    .pin.med { background: #F59E0B; box-shadow: 0 0 12px rgba(245,158,11,0.6); }
-    .pin.low { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,0.6); }
-    .pin-user {
-      position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563EB;
-      border: 2px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,0.2);
-      transform: translate(-50%,-50%); display: none;
-    }
+    .pin:hover { transform: translate(-50%,-50%) scale(1.3); }
+    .pin.high { background: #EF4444; box-shadow: 0 0 12px rgba(239,68,68,0.85); }
+    .pin.med { background: #F59E0B; box-shadow: 0 0 12px rgba(245,158,11,0.85); }
+    .pin.low { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,0.85); }
 
     /* Filter Pills */
     .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -88,7 +106,7 @@
     .filter-pill.active { background: var(--lav-bg); border-color: var(--accent); color: var(--accent); }
 
     /* Feed Cards */
-    .feed-list { display: flex; flex-direction: column; gap: 12px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
+    .feed-list { display: flex; flex-direction: column; gap: 12px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
     .issue-card {
       border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; background: #FFFFFF;
       display: flex; flex-direction: column; gap: 6px; transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -100,7 +118,7 @@
       transform: scale(1.02);
       box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(99,102,241,0.22);
     }
-    .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+    .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); gap: 6px; }
     .issue-title { font-size: 0.92rem; font-weight: 700; }
     .issue-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 6px; }
     .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -115,9 +133,9 @@
     .thumb { width: 100%; max-height: 110px; object-fit: cover; border-radius: 8px; margin-top: 4px; border: 1px solid rgba(0,0,0,0.08); }
 
     /* Modal */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.35); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
     .modal-backdrop.open { display: flex; }
-    .modal { background: var(--card); border-radius: 16px; padding: 22px; width: 92%; max-width: 440px; border: 1.5px solid var(--lav-bd); max-height: 92vh; overflow-y: auto; }
+    .modal { background: var(--card); border-radius: 16px; padding: 22px; width: 100%; max-width: 450px; border: 1.5px solid var(--lav-bd); max-height: 92vh; overflow-y: auto; }
     .modal h3 { margin-bottom: 14px; font-size: 1.1rem; }
     .field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -127,7 +145,7 @@
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .btn-ghost { background: #F1F5F9; color: var(--muted); }
 
-    /* Polish: Empty State, Toast & Mobile */
+    /* Empty State, Toast & Mobile */
     .empty-state {
       text-align: center; padding: 36px 16px; color: var(--muted);
       font-size: 0.88rem; border: 1.5px dashed #CBD5E1; border-radius: 12px; background: #F8FAFC;
@@ -137,28 +155,15 @@
       background: #1E293B; color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
       font-size: 0.84rem; font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,0.25);
       opacity: 0; pointer-events: none; transition: 0.25s ease; z-index: 100;
+      max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (max-width: 600px) {
       header { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
       main { padding: 14px 16px; }
-      .campus-map { height: 340px; }
+      .zone-hotspot { font-size: 0.56rem; padding: 2px 6px; }
+      .field-row { grid-template-columns: 1fr; }
     }
-    /* Real Leaflet Map Pin & Building Label Styles */
-    .campus-map { z-index: 1; border: 1.5px solid #CBD5E1; }
-    .map-pin {
-      width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #FFFFFF;
-      transition: transform 0.15s ease;
-    }
-    .map-pin.high { background: #EF4444; box-shadow: 0 0 12px rgba(239,68,68,0.85); }
-    .map-pin.med { background: #F59E0B; box-shadow: 0 0 12px rgba(245,158,11,0.85); }
-    .map-pin.low { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,0.85); }
-    .bldg-tag {
-      background: rgba(255,255,255,0.92); color: #1E293B; border: 1.5px solid #6366F1;
-      padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
-      white-space: nowrap; box-shadow: 0 4px 10px rgba(15,23,42,0.18); cursor: pointer;
-    }
-    .bldg-tag:hover { background: #6366F1; color: #FFFFFF; }
   </style>
 </head>
 <body>
@@ -174,10 +179,23 @@
   <main>
     <section class="panel">
       <div class="panel-title">
-        <span>Live Campus Map (Click a building or pin)</span>
-        <span class="gps-status" id="gpsStatus">GPS: Ready</span>
+        <span>Live Campus Map (Scroll / + to Zoom)</span>
+        <span class="gps-status" id="gpsStatus">Tap an active zone to report</span>
       </div>
-      <div class="campus-map" id="campusMap"></div>
+      <div class="campus-map" id="campusMap">
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn" onclick="zoomMap(0.35)" title="Zoom in">+</button>
+          <button type="button" class="zoom-btn" onclick="zoomMap(-0.35)" title="Zoom out">−</button>
+          <button type="button" class="zoom-btn" onclick="resetMapView()" title="Reset view" style="font-size:0.75rem;">1x</button>
+        </div>
+        <div class="map-stage" id="mapStage">
+          <img src="./Livemap_demo_clean.png" alt="Campus map" draggable="false" />
+          <button type="button" class="zone-hotspot" style="left:36%; top:28%;" onclick="selectBuilding('CSE Block')">CSE Block</button>
+          <button type="button" class="zone-hotspot" style="left:82%; top:18%;" onclick="selectBuilding('GH Mess')">GH Mess</button>
+          <button type="button" class="zone-hotspot" style="left:86%; top:24%;" onclick="selectBuilding('GH Court')">GH Court</button>
+          <button type="button" class="zone-hotspot" style="left:93%; top:20%;" onclick="selectBuilding('Senior GH')">Senior GH</button>
+        </div>
+      </div>
     </section>
 
     <section class="panel">
@@ -200,17 +218,15 @@
       <h3>Report a Campus Issue</h3>
       <form id="reportForm">
         <div class="field">
-          <label>Building / Zone</label>
+          <label>Zone / Building</label>
           <select id="bldgInput" required>
-            <option value="Girls Hostel">Girls Hostel</option>
-            <option value="Academic Block">Academic Block</option>
-            <option value="Central Library">Central Library</option>
-            <option value="Campus Canteen">Campus Canteen</option>
-            <option value="Computer Labs">Computer Labs</option>
+            <option value="CSE Block">CSE Block</option>
+            <option value="Senior GH">Senior GH</option>
+            <option value="GH Mess">GH Mess</option>
+            <option value="GH Court">GH Court</option>
           </select>
         </div>
 
-        <!-- Shown only for Central Library / Canteen -->
         <div class="field" id="typeField" style="display:none;">
           <label>Report Type</label>
           <select id="typeInput">
@@ -224,16 +240,16 @@
             <label>Floor</label>
             <select id="floorInput" required></select>
           </div>
-          <div class="field" id="areaField">
-            <label id="roomLabel">Room / Area</label>
-            <select id="areaPreset" style="display:none; margin-bottom:6px;"></select>
-            <input type="text" id="roomInput" placeholder="e.g. 406" required />
+          <div class="field">
+            <label id="roomLabel">Area / Room</label>
+            <select id="areaPreset"></select>
+            <input type="text" id="roomInput" placeholder="e.g. 406" style="display:none; margin-top:6px;" />
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label id="assetLabel">Asset / Category</label>
+            <label id="assetLabel">Asset / Equipment</label>
             <select id="assetInput" required></select>
           </div>
           <div class="field">
@@ -248,7 +264,7 @@
 
         <div class="field">
           <label id="titleLabel">What's wrong?</label>
-          <input type="text" id="titleInput" placeholder="e.g. AC water leaking onto bed" required />
+          <input type="text" id="titleInput" placeholder="e.g. AC water leaking / Fan #4 not spinning" required />
         </div>
 
         <div class="field">

@@ -1,59 +1,89 @@
 import { addReport, upvoteReport, subscribeToReports } from "./firebase-config.js";
 
-// Real GPS coordinates for R.M.D. Engineering College, Kavaraipettai
-const CAMPUS_CENTER = [13.3592, 80.1407];
-
+// Active zone roof anchors (%) on Livemap_demo_clean.png
 const buildingCoords = {
-  "Academic Block":  { lat: 13.3593, lng: 80.1406 },
-  "Girls Hostel":    { lat: 13.3601, lng: 80.1415 },
-  "Central Library": { lat: 13.3589, lng: 80.1412 },
-  "Campus Canteen":  { lat: 13.3586, lng: 80.1402 },
-  "Computer Labs":   { lat: 13.3596, lng: 80.1399 }
+  "CSE Block": { x: 36, y: 28 },
+  "GH Mess":   { x: 82, y: 18 },
+  "GH Court":  { x: 86, y: 24 },
+  "Senior GH": { x: 93, y: 20 }
 };
 
-// Block-specific form rules
+// Map older test report building names onto the 4 active zones
+const legacyZoneMap = {
+  "Academic Block": "CSE Block",
+  "Central Library": "CSE Block",
+  "Girls Hostel": "Senior GH"
+};
+
+// Exact floor, room/area, and asset rules for the 4 active zones
 const blockConfig = {
-  "Girls Hostel": {
-    hasCrowdOption: false,
-    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
-    areaPresets: ["Hostel Room", "Washroom", "Corridor / Water Cooler"],
-    roomLabel: "Room No. / Area",
-    roomPlaceholder: "e.g. 406",
-    assets: ["AC-1", "AC-2", "Fan-1", "Fan-2", "Geyser", "Wi-Fi AP", "Water Supply", "Light"]
-  },
-  "Academic Block": {
-    hasCrowdOption: false,
-    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
-    areaPresets: [],
-    roomLabel: "Classroom Code",
-    roomPlaceholder: "e.g. CS102, EC204",
-    assets: ["Fan-1", "Fan-2", "Projector", "Wi-Fi AP", "AC", "Smart Board", "Bench / Desk"]
-  },
-  "Central Library": {
+  "CSE Block": {
     hasCrowdOption: true,
     floors: ["Ground Floor", "1st Floor", "2nd Floor"],
-    areaPresets: ["Reading Hall", "Digital Section", "Reference Section"],
-    roomLabel: "Section",
-    roomPlaceholder: "e.g. Reading Hall",
-    assets: ["AC", "Wi-Fi AP", "Fan", "Power Socket", "Light"],
-    crowdAssets: ["Crowd: Quiet & Seats Open", "Crowd: Moderate", "Crowd: Full / No Seats"]
+    areasByFloor: {
+      "Ground Floor": [
+        "CSBS Dept (Top)",
+        "Library (Bottom)",
+        "PE Room (Right)",
+        "CSE Small Seminar Hall (Right)",
+        "Girls Washroom (Top-Left)",
+        "Boys Washroom (Top-Right)"
+      ],
+      "1st Floor": [
+        "IT Dept (Top)",
+        "Lab Bays 1–6 (Bottom)",
+        "Lab Bay 7 (Left)",
+        "Lab Bay 8 (Right)",
+        "Girls Washroom (Top-Left)",
+        "Boys Washroom (Top-Right)"
+      ],
+      "2nd Floor": [
+        "CSE Dept (Top)",
+        "Big CSE Seminar Hall (Top)",
+        "Girls Washroom (Top-Left)",
+        "Boys Washroom (Top-Right)"
+      ]
+    },
+    assets: ["AC", "Fan", "Projector", "Wi-Fi AP", "PC / System", "Water / Sink", "Light"],
+    crowdAssets: ["Library: Quiet & Seats Open", "Library: Moderate", "Library: Full / No Seats"]
   },
-  "Campus Canteen": {
+  "Senior GH": {
+    hasCrowdOption: false,
+    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
+    areasByFloor: {
+      default: [
+        "Hostel Room (1–26)",
+        "Washroom — Top-Left Corner",
+        "Washroom — Bottom-Right Corner",
+        "Corridor / Water Cooler"
+      ]
+    },
+    assets: ["AC-1", "AC-2", "Fan-1", "Fan-2", "Wi-Fi AP", "Water Cooler", "Light"],
+    washroomAssets: ["Sink (1–6)", "Bathing Room (1–5)", "Toilet (1–7)", "Geyser / Hot Water", "Water Supply", "Light"]
+  },
+  "GH Mess": {
     hasCrowdOption: true,
     floors: ["Ground Floor"],
-    areaPresets: ["Main Counter", "Seating Area", "Wash Basin"],
-    roomLabel: "Area",
-    roomPlaceholder: "e.g. Main Counter",
-    assets: ["Fan", "Water Cooler", "Cleanliness", "Billing Counter"],
-    crowdAssets: ["Crowd: Short Queue", "Crowd: Busy", "Crowd: Long Queue"]
+    areasByFloor: {
+      default: ["Dining Hall", "Serving Counter", "Wash Area"]
+    },
+    assets: ["Fan (1–20)", "Water Cooler", "Cleanliness", "Light"],
+    crowdAssets: ["Mess: Short Queue", "Mess: Moderate Crowd", "Mess: Heavy Rush"]
   },
-  "Computer Labs": {
-    hasCrowdOption: false,
-    floors: ["Ground Floor", "1st Floor", "2nd Floor"],
-    areaPresets: ["CSE Lab 1", "CSE Lab 2", "AI & DS Lab", "Project Lab"],
-    roomLabel: "Lab Name / System No.",
-    roomPlaceholder: "e.g. Lab 2 - PC 14",
-    assets: ["PC / Monitor", "AC", "Wi-Fi / LAN", "Projector", "Power / UPS"]
+  "GH Court": {
+    hasCrowdOption: true,
+    floors: ["Ground Floor"],
+    areasByFloor: {
+      default: [
+        "Badminton Court 1",
+        "Badminton Court 2",
+        "Seating Area (24 Seats)",
+        "Park Exercise Machines",
+        "Ganesha Temple (GH Gate)"
+      ]
+    },
+    assets: ["Court Floodlight", "Net / Flooring", "Seating Bench", "Park Machine", "Cleanliness"],
+    crowdAssets: ["Court: Empty / Open", "Court: Moderate", "Court: Full / Waiting"]
   }
 };
 
@@ -61,68 +91,8 @@ let activeFilter = "All";
 let uploadedPhotoData = "";
 let issues = [];
 let toastTimer = null;
-let selectedCoords = null;
-let userMarker = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 
-// --- Initialize Real Leaflet Map ---
-const map = L.map("campusMap", { zoomControl: true }).setView(CAMPUS_CENTER, 17);
-
-const satelliteLayer = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-  { maxZoom: 19, attribution: "Esri Satellite" }
-);
-
-const streetLayer = L.tileLayer(
-  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-  { maxZoom: 19, attribution: "© OpenStreetMap" }
-);
-
-// Default to Satellite view + add layer switcher
-satelliteLayer.addTo(map);
-L.control.layers({ "Satellite": satelliteLayer, "Street Map": streetLayer }).addTo(map);
-
-const issueLayer = L.layerGroup().addTo(map);
-
-// Add clickable building label badges on the real campus map
-Object.entries(buildingCoords).forEach(([name, coords]) => {
-  const icon = L.divIcon({
-    className: "",
-    html: `<div class="bldg-tag">${name}</div>`,
-    iconSize: [110, 24],
-    iconAnchor: [55, 12]
-  });
-  L.marker([coords.lat, coords.lng], { icon })
-    .addTo(map)
-    .on("click", (e) => {
-      L.DomEvent.stopPropagation(e);
-      selectedCoords = { lat: coords.lat, lng: coords.lng };
-      selectBuilding(name);
-    });
-});
-
-// Tap anywhere on the real campus map to drop a pin at that exact GPS spot
-map.on("click", (e) => {
-  selectedCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
-  const nearest = findNearestBuilding(e.latlng.lat, e.latlng.lng);
-  selectBuilding(nearest);
-  showToast(`Spot selected near ${nearest}`);
-});
-
-function findNearestBuilding(lat, lng) {
-  let closest = "Academic Block";
-  let minDist = Infinity;
-  Object.entries(buildingCoords).forEach(([name, c]) => {
-    const d = Math.hypot(c.lat - lat, c.lng - lng);
-    if (d < minDist) {
-      minDist = d;
-      closest = name;
-    }
-  });
-  return closest;
-}
-
-// Real-time listener from Firestore
 subscribeToReports((liveReports) => {
   issues = liveReports;
   render();
@@ -139,15 +109,49 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
 function updateDynamicForm() {
   const bldg = document.getElementById("bldgInput").value;
-  const cfg = blockConfig[bldg] || blockConfig["Academic Block"];
+  const cfg = blockConfig[bldg] || blockConfig["CSE Block"];
   const typeField = document.getElementById("typeField");
   const typeInput = document.getElementById("typeInput");
   const floorInput = document.getElementById("floorInput");
+
+  if (cfg.hasCrowdOption) {
+    typeField.style.display = "flex";
+  } else {
+    typeField.style.display = "none";
+    typeInput.value = "Issue";
+  }
+
+  floorInput.innerHTML = cfg.floors.map((f) => `<option value="${f}">${f}</option>`).join("");
+  updateAreasAndAssets();
+}
+
+function updateAreasAndAssets() {
+  const bldg = document.getElementById("bldgInput").value;
+  const cfg = blockConfig[bldg] || blockConfig["CSE Block"];
+  const typeInput = document.getElementById("typeInput");
+  const floorInput = document.getElementById("floorInput");
+  const areaPreset = document.getElementById("areaPreset");
+
+  const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
+  const areas = cfg.areasByFloor[floorInput.value] || cfg.areasByFloor.default || [];
+  areaPreset.innerHTML = areas.map((a) => `<option value="${a}">${a}</option>`).join("");
+
+  if (bldg === "CSE Block" && isCrowd && floorInput.value === "Ground Floor") {
+    areaPreset.value = "Library (Bottom)";
+  }
+
+  syncAreaPresetAndAssets();
+}
+
+function syncAreaPresetAndAssets() {
+  const bldg = document.getElementById("bldgInput").value;
+  const cfg = blockConfig[bldg] || blockConfig["CSE Block"];
+  const typeInput = document.getElementById("typeInput");
   const areaPreset = document.getElementById("areaPreset");
   const roomLabel = document.getElementById("roomLabel");
   const roomInput = document.getElementById("roomInput");
@@ -157,30 +161,31 @@ function updateDynamicForm() {
   const titleInput = document.getElementById("titleInput");
   const sevInput = document.getElementById("sevInput");
 
-  if (cfg.hasCrowdOption) {
-    typeField.style.display = "flex";
-  } else {
-    typeField.style.display = "none";
-    typeInput.value = "Issue";
-  }
-
   const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
-  floorInput.innerHTML = cfg.floors.map((f) => `<option value="${f}">${f}</option>`).join("");
+  const preset = areaPreset.value || "";
 
-  roomLabel.textContent = cfg.roomLabel;
-  roomInput.placeholder = cfg.roomPlaceholder;
-  if (cfg.areaPresets.length > 0) {
-    areaPreset.style.display = "block";
-    areaPreset.innerHTML = cfg.areaPresets.map((a) => `<option value="${a}">${a}</option>`).join("");
-    syncAreaPreset();
-  } else {
-    areaPreset.style.display = "none";
+  if (bldg === "Senior GH" && preset === "Hostel Room (1–26)") {
+    roomLabel.textContent = "Room No. (1–26)";
     roomInput.style.display = "block";
-    roomInput.value = "";
+    roomInput.required = true;
+    roomInput.placeholder = "e.g. 406 or 112";
+  } else {
+    roomLabel.textContent = bldg === "CSE Block" ? "Area / Wing" : "Specific Area";
+    roomInput.style.display = "none";
+    roomInput.required = false;
+    roomInput.value = preset;
   }
 
-  const assetList = isCrowd ? cfg.crowdAssets : cfg.assets;
-  assetLabel.textContent = isCrowd ? "Crowd Status" : "Asset / Equipment";
+  let assetList = cfg.assets;
+  if (isCrowd && cfg.crowdAssets) {
+    assetList = cfg.crowdAssets;
+    assetLabel.textContent = "Crowd Status";
+  } else if (bldg === "Senior GH" && preset.includes("Washroom") && cfg.washroomAssets) {
+    assetList = cfg.washroomAssets;
+    assetLabel.textContent = "Washroom Fixture";
+  } else {
+    assetLabel.textContent = "Asset / Equipment";
+  }
   assetInput.innerHTML = assetList.map((a) => `<option value="${a}">${a}</option>`).join("");
 
   if (isCrowd) {
@@ -189,32 +194,26 @@ function updateDynamicForm() {
     sevInput.value = "low";
   } else {
     titleLabel.textContent = "What's wrong?";
-    titleInput.placeholder = "e.g. AC water leaking / Fan not rotating";
+    titleInput.placeholder = bldg === "GH Mess"
+      ? "e.g. Fan #4 not working"
+      : bldg === "Senior GH" && preset.includes("Washroom")
+        ? "e.g. Sink #2 tap leaking"
+        : "e.g. AC water leaking / Wi-Fi down";
     sevInput.value = "high";
   }
 }
 
-function syncAreaPreset() {
-  const bldg = document.getElementById("bldgInput").value;
-  const preset = document.getElementById("areaPreset").value;
-  const roomInput = document.getElementById("roomInput");
-
-  if (bldg === "Girls Hostel" && preset === "Hostel Room") {
-    roomInput.style.display = "block";
-    roomInput.value = "";
-    roomInput.placeholder = "Enter room no. (e.g. 406)";
-  } else if (bldg === "Computer Labs") {
-    roomInput.style.display = "block";
-    roomInput.value = preset;
-  } else {
-    roomInput.style.display = "none";
-    roomInput.value = preset;
-  }
-}
-
 document.getElementById("bldgInput").addEventListener("change", updateDynamicForm);
-document.getElementById("typeInput").addEventListener("change", updateDynamicForm);
-document.getElementById("areaPreset").addEventListener("change", syncAreaPreset);
+document.getElementById("typeInput").addEventListener("change", () => {
+  const bldg = document.getElementById("bldgInput").value;
+  const typeInput = document.getElementById("typeInput");
+  if (bldg === "CSE Block" && typeInput.value === "Crowd") {
+    document.getElementById("floorInput").value = "Ground Floor";
+  }
+  updateAreasAndAssets();
+});
+document.getElementById("floorInput").addEventListener("change", updateAreasAndAssets);
+document.getElementById("areaPreset").addEventListener("change", syncAreaPresetAndAssets);
 
 function focusCard(id) {
   const card = document.getElementById(`card-${id}`);
@@ -254,17 +253,18 @@ function matchesFilter(item) {
   if (activeFilter === "All") return true;
   if (activeFilter === "High") return item.sev === "high" && item.status !== "Fixed";
   const text = `${item.asset || ""} ${item.title || ""}`.toLowerCase();
-  if (activeFilter === "Crowd") return text.includes("crowd") || text.includes("quiet") || text.includes("queue");
+  if (activeFilter === "Crowd") return text.includes("crowd") || text.includes("quiet") || text.includes("queue") || text.includes("empty") || text.includes("seats");
   if (activeFilter === "Wi-Fi") return text.includes("wi-fi") || text.includes("wifi");
   return true;
 }
 
 function render() {
   const feed = document.getElementById("feedList");
+  const mapEl = document.getElementById("mapStage");
   const filtered = issues.filter(matchesFilter);
 
   document.getElementById("issueCount").textContent = `${filtered.length} Active Pin${filtered.length === 1 ? "" : "s"}`;
-  issueLayer.clearLayers();
+  mapEl.querySelectorAll(".pin").forEach((p) => p.remove());
   feed.innerHTML = "";
 
   if (filtered.length === 0) {
@@ -275,23 +275,23 @@ function render() {
   filtered.forEach((item, idx) => {
     const statusText = item.status || "Open";
     const pinColorClass = statusText === "Fixed" ? "low" : (item.sev || "med");
-    const fallback = buildingCoords[item.bldg] || { lat: CAMPUS_CENTER[0], lng: CAMPUS_CENTER[1] };
 
-    // Use real GPS lat/lng if saved, otherwise offset slightly around the building
-    const lat = item.lat ?? fallback.lat + ((idx % 3) - 1) * 0.00012;
-    const lng = item.lng ?? fallback.lng + (Math.floor(idx / 3) - 1) * 0.00012;
+    const mappedName = buildingCoords[item.bldg] ? item.bldg : legacyZoneMap[item.bldg];
+    const anchor = buildingCoords[mappedName] || { x: 36, y: 28 };
+    const useSaved = item.mapVersion === 3 && typeof item.x === "number" && typeof item.y === "number";
+    const px = useSaved ? item.x : anchor.x + ((idx % 3) - 1) * 1.8;
+    const py = useSaved ? item.y : anchor.y + (Math.floor(idx / 3) - 1) * 2.2 - 2.2;
 
-    const pinIcon = L.divIcon({
-      className: "",
-      html: `<div class="map-pin ${pinColorClass}"></div>`,
-      iconSize: [18, 18],
-      iconAnchor: [9, 9]
+    const pin = document.createElement("div");
+    pin.className = `pin ${pinColorClass}`;
+    pin.style.left = `${px}%`;
+    pin.style.top = `${py}%`;
+    pin.title = `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
+    pin.addEventListener("click", (e) => {
+      e.stopPropagation();
+      focusCard(item.id);
     });
-
-    L.marker([lat, lng], { icon: pinIcon })
-      .addTo(issueLayer)
-      .bindTooltip(`[${statusText}] ${item.bldg} • ${item.room} • ${item.title}`, { direction: "top" })
-      .on("click", () => focusCard(item.id));
+    mapEl.appendChild(pin);
 
     const isVoted = votedIds.has(String(item.id));
     const statusCls = "status-" + statusText.replace(/\s+/g, "");
@@ -299,8 +299,6 @@ function render() {
     const card = document.createElement("div");
     card.id = `card-${item.id}`;
     card.className = `issue-card ${pinColorClass}`;
-    card.style.cursor = "pointer";
-    card.onclick = () => map.flyTo([lat, lng], 18, { duration: 0.6 });
     card.innerHTML = `
       <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>${item.room}</span></div>
       <div class="issue-title">${item.title}</div>
@@ -310,7 +308,7 @@ function render() {
           <span class="tag">${item.asset}</span>
           <span class="status-badge ${statusCls}">${statusText}</span>
         </div>
-        <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="event.stopPropagation(); upvote('${item.id}')">
+        <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
           ${isVoted ? "✓" : "+1"} (${item.votes || 1})
         </button>
       </div>`;
@@ -347,8 +345,8 @@ if (photoInput) {
 }
 
 function selectBuilding(name) {
+  if (!blockConfig[name]) return;
   document.getElementById("bldgInput").value = name;
-  updateDynamicForm();
   openModal();
 }
 
@@ -361,24 +359,13 @@ function detectLocation() {
   status.textContent = "Locating...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      const { latitude, longitude } = pos.coords;
-      status.textContent = `GPS locked (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
-      if (userMarker) map.removeLayer(userMarker);
-      userMarker = L.circleMarker([latitude, longitude], {
-        radius: 8,
-        fillColor: "#2563EB",
-        color: "#FFFFFF",
-        weight: 3,
-        fillOpacity: 1
-      }).addTo(map).bindPopup("You are here");
-      map.flyTo([latitude, longitude], 18, { duration: 0.8 });
-      showToast("Live GPS locked!");
+      status.textContent = `GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+      showToast("GPS locked — tap an active zone to pin");
     },
     () => {
-      status.textContent = "GPS blocked — tap a building on the map";
-      showToast("Location blocked — tap a building instead");
-    },
-    { enableHighAccuracy: true }
+      status.textContent = "GPS blocked — tap an active zone";
+      showToast("Location blocked — tap an active zone instead");
+    }
   );
 }
 
@@ -386,8 +373,8 @@ function openModal() {
   updateDynamicForm();
   document.getElementById("reportModal").classList.add("open");
 }
+
 function closeModal() {
-  selectedCoords = null;
   document.getElementById("reportModal").classList.remove("open");
 }
 
@@ -399,21 +386,26 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
 
   try {
     const bldg = document.getElementById("bldgInput").value;
-    const base = buildingCoords[bldg] || { lat: CAMPUS_CENTER[0], lng: CAMPUS_CENTER[1] };
-    const lat = selectedCoords?.lat ?? base.lat + (Math.random() - 0.5) * 0.00025;
-    const lng = selectedCoords?.lng ?? base.lng + (Math.random() - 0.5) * 0.00025;
-    const rawRoom = document.getElementById("roomInput").value.trim().toUpperCase();
+    const base = buildingCoords[bldg] || { x: 36, y: 28 };
+    const areaPreset = document.getElementById("areaPreset").value;
+    let roomText = areaPreset;
+
+    if (bldg === "Senior GH" && areaPreset === "Hostel Room (1–26)") {
+      const val = document.getElementById("roomInput").value.trim().toUpperCase();
+      roomText = val.startsWith("ROOM") ? val : `Room ${val}`;
+    }
 
     await addReport({
       bldg,
       floor: document.getElementById("floorInput").value,
-      room: rawRoom,
+      room: roomText,
       asset: document.getElementById("assetInput").value,
       title: document.getElementById("titleInput").value.trim(),
       sev: document.getElementById("sevInput").value,
       photo: uploadedPhotoData,
-      lat,
-      lng
+      mapVersion: 3,
+      x: Math.min(96, Math.max(4, base.x + (Math.random() - 0.5) * 3.5)),
+      y: Math.min(94, Math.max(6, base.y + (Math.random() - 0.5) * 3.5))
     });
 
     uploadedPhotoData = "";
@@ -431,6 +423,59 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
   }
 });
 
+// --- Zoom & Pan Controller ---
+const mapViewport = document.getElementById("campusMap");
+const mapStage = document.getElementById("mapStage");
+let scale = 1, panX = 0, panY = 0;
+let isDragging = false, startX = 0, startY = 0;
+
+function applyTransform() {
+  const maxX = mapViewport.clientWidth * (scale - 1);
+  const maxY = mapViewport.clientHeight * (scale - 1);
+  panX = Math.min(0, Math.max(-maxX, panX));
+  panY = Math.min(0, Math.max(-maxY, panY));
+  mapStage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+
+function zoomMap(delta) {
+  const next = Math.min(3.5, Math.max(1, scale + delta));
+  if (next === scale) return;
+  const cx = mapViewport.clientWidth / 2;
+  const cy = mapViewport.clientHeight / 2;
+  panX = cx - (cx - panX) * (next / scale);
+  panY = cy - (cy - panY) * (next / scale);
+  scale = next;
+  applyTransform();
+}
+
+function resetMapView() {
+  scale = 1; panX = 0; panY = 0;
+  applyTransform();
+}
+
+mapViewport.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomMap(e.deltaY < 0 ? 0.25 : -0.25);
+}, { passive: false });
+
+mapViewport.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button, .pin")) return;
+  isDragging = true;
+  startX = e.clientX - panX;
+  startY = e.clientY - panY;
+  mapViewport.setPointerCapture(e.pointerId);
+});
+
+mapViewport.addEventListener("pointermove", (e) => {
+  if (!isDragging || scale === 1) return;
+  panX = e.clientX - startX;
+  panY = e.clientY - startY;
+  applyTransform();
+});
+
+mapViewport.addEventListener("pointerup", () => { isDragging = false; });
+mapViewport.addEventListener("pointercancel", () => { isDragging = false; });
+
 updateDynamicForm();
 
 window.setFilter = setFilter;
@@ -439,3 +484,5 @@ window.selectBuilding = selectBuilding;
 window.detectLocation = detectLocation;
 window.openModal = openModal;
 window.closeModal = closeModal;
+window.zoomMap = zoomMap;
+window.resetMapView = resetMapView;
