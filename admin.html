@@ -114,6 +114,18 @@
         </table>
       </div>
     </section>
+    <section class="panel">
+      <div class="toolbar" style="margin-bottom:10px;">
+        <h3 style="font-size:1rem; font-weight:700; color:#15803D;">Fixed Issues Archive (<span id="fixedArchiveCount">0</span>)</h3>
+        <span style="font-size:0.78rem; color:var(--muted);">Resolved issues tracked separately from active queue</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Issue</th><th>Photo</th><th>Room / Asset ID</th><th>Floor Batch</th><th>Urgency Score</th><th>Status</th></tr></thead>
+          <tbody id="fixedTableBody"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <div class="lightbox" id="photoLightbox" onclick="closePhoto()">
