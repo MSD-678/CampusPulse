@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPulse — Admin Triage Board</title>
+  <style>
+    :root {
+      --bg: #FDFBF7; --card: #FFFFFF; --ink: #1E293B; --muted: #475569;
+      --sky-bg: #F0F9FF; --sky-bd: #7DD3FC;
+      --rose-bg: #FEF2F2; --rose-bd: #FCA5A5;
+      --mint-bg: #F0FDF4; --mint-bd: #86EFAC;
+      --peach-bg: #FFF7ED; --peach-bd: #FDBA74;
+      --lav-bg: #F5F3FF; --lav-bd: #C4B5FD;
+      --accent: #6366F1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px; background: rgba(255,255,255,0.88);
+      border-bottom: 1px solid var(--lav-bd); backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
+    .role-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--lav-bg); border: 1px solid var(--lav-bd); color: var(--accent); }
+    .nav-link { text-decoration: none; font-size: 0.85rem; font-weight: 600; color: var(--ink); padding: 7px 14px; border-radius: 10px; background: var(--sky-bg); border: 1px solid var(--sky-bd); }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi { border-radius: 16px; padding: 18px 20px; border: 1.5px solid transparent; box-shadow: 0 8px 20px rgba(148,163,184,0.08); }
+    .kpi.sky { background: var(--sky-bg); border-color: var(--sky-bd); }
+    .kpi.rose { background: var(--rose-bg); border-color: var(--rose-bd); }
+    .kpi.mint { background: var(--mint-bg); border-color: var(--mint-bd); }
+    .kpi-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .kpi-val { font-size: 1.9rem; font-weight: 800; margin: 6px 0 2px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+    .panel { background: var(--card); border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(148,163,184,0.08); }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid #CBD5E1; background: #FFFFFF; color: var(--muted); cursor: pointer; }
+    .filter-btn.active { background: var(--lav-bg); border-color: var(--accent); color: var(--accent); }
+    .batch-toggle { padding: 7px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; background: var(--peach-bg); border: 1px solid var(--peach-bd); color: var(--ink); cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { text-align: left; padding: 10px 12px; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1.5px solid #E2E8F0; }
+    td { padding: 12px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    tr:hover td { background: #FAF8F5; }
+    .issue-title { font-weight: 700; }
+    .issue-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .batch-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--lav-bg); border: 1px solid var(--lav-bd); }
+    .score-pill { font-weight: 800; }
+    .sev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .sev-high { background: #EF4444; } .sev-med { background: #F59E0B; } .sev-low { background: #10B981; }
+    select.status-select { padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1.5px solid #CBD5E1; cursor: pointer; outline: none; }
+    select.Open { background: var(--rose-bg); border-color: var(--rose-bd); color: #B91C1C; }
+    select.InProgress { background: var(--peach-bg); border-color: var(--peach-bd); color: #C2410C; }
+    select.Fixed { background: var(--mint-bg); border-color: var(--mint-bd); color: #15803D; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">CampusPulse Admin <span class="role-pill">Warden &amp; Maintenance Desk</span></div>
+    <a href="index.html" class="nav-link">View Student Map →</a>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi sky"><div class="kpi-label">Active Issues</div><div class="kpi-val" id="kpiActive">0</div><div class="kpi-sub">Open or In Progress across campus</div></div>
+      <div class="kpi rose"><div class="kpi-label">Critical Floor Batches</div><div class="kpi-val" id="kpiBatches">0</div><div class="kpi-sub">Same-floor bundles ready for 1 trip</div></div>
+      <div class="kpi mint"><div class="kpi-label">Fixed Today</div><div class="kpi-val" id="kpiFixed">0</div><div class="kpi-sub">Synced live to student map</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="filters">
+          <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('Open', this)">Open</button>
+          <button class="filter-btn" onclick="setFilter('In Progress', this)">In Progress</button>
+          <button class="filter-btn" onclick="setFilter('Fixed', this)">Fixed</button>
+        </div>
+        <button class="batch-toggle" id="sortBtn" onclick="toggleSort()">Sort: Floor Batching</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Issue</th><th>Room / Asset ID</th><th>Floor Batch</th><th>Urgency Score</th><th>Status</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const sevWeight = { high: 3, med: 2, low: 1 };
+    let currentFilter = "All", sortByBatch = true;
+    let reports = [
+      { id: "1", bldg: "Girls Hostel", floor: "4th Floor", room: "406", asset: "AC-2", title: "AC water leaking onto mattress", sev: "high", votes: 14, status: "Open" },
+      { id: "2", bldg: "Girls Hostel", floor: "4th Floor", room: "Bath 4", asset: "Geyser-1", title: "No hot water in bathroom", sev: "med", votes: 28, status: "In Progress" },
+      { id: "3", bldg: "Academic Block", floor: "2nd Floor", room: "204", asset: "Wi-Fi AP-4", title: "Weak Wi-Fi dead zone", sev: "med", votes: 11, status: "Open" },
+      { id: "4", bldg: "Computer Labs", floor: "1st Floor", room: "Lab 3", asset: "Fan-5", title: "Fan stopped rotating", sev: "low", votes: 5, status: "Fixed" }
+    ];
+    function getUrgency(r) { return r.votes * (sevWeight[r.sev] || 1); }
+    function setFilter(status, btn) {
+      currentFilter = status;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active"); renderTable();
+    }
+    function toggleSort() {
+      sortByBatch = !sortByBatch;
+      document.getElementById("sortBtn").textContent = sortByBatch ? "Sort: Floor Batching" : "Sort: Highest Urgency";
+      renderTable();
+    }
+    function updateStatus(id, newStatus) {
+      const item = reports.find(r => r.id === id);
+      if (item) { item.status = newStatus; renderTable(); }
+    }
+    function renderTable() {
+      const active = reports.filter(r => r.status !== "Fixed");
+      const fixed = reports.filter(r => r.status === "Fixed");
+      document.getElementById("kpiActive").textContent = active.length;
+      document.getElementById("kpiBatches").textContent = new Set(active.map(r => `${r.bldg} - ${r.floor}`)).size;
+      document.getElementById("kpiFixed").textContent = fixed.length;
+      let list = currentFilter === "All" ? [...reports] : reports.filter(r => r.status === currentFilter);
+      list.sort((a,b) => sortByBatch ? (`${a.bldg} ${a.floor}`).localeCompare(`${b.bldg} ${b.floor}`) || getUrgency(b) - getUrgency(a) : getUrgency(b) - getUrgency(a));
+      document.getElementById("tableBody").innerHTML = list.map(r => `
+        <tr>
+          <td><div class="issue-title"><span class="sev-dot sev-${r.sev}"></span>${r.title}</div><div class="issue-sub">+${r.votes} student upvotes</div></td>
+          <td><strong>Room ${r.room}</strong> · ${r.asset}</td>
+          <td><span class="batch-pill">${r.bldg} · ${r.floor}</span></td>
+          <td><span class="score-pill">${getUrgency(r)}</span></td>
+          <td>
+            <select class="status-select ${r.status.replace(/\s+/g,'')}" onchange="updateStatus('${r.id}', this.value)">
+              <option value="Open" ${r.status==="Open"?"selected":""}>Open</option>
+              <option value="In Progress" ${r.status==="In Progress"?"selected":""}>In Progress</option>
+              <option value="Fixed" ${r.status==="Fixed"?"selected":""}>Fixed</option>
+            </select>
+          </td>
+        </tr>`).join("");
+    }
+    renderTable();
+  </script>
+</body>
+</html>

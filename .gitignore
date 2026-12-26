@@ -1,0 +1,20 @@
+# Environment & Secret Files
+.env
+.env.local
+.env.*.local
+*.env
+
+# API Keys & Credentials
+secrets.js
+api-keys.js
+*secret*
+*credential*
+*.pem
+*.key
+serviceAccountKey.json
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
