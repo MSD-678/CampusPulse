@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CampusPulse — Live Campus Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #FDFBF7; --card: #FFFFFF; --ink: #1E293B; --muted: #475569;
@@ -142,6 +144,21 @@
       main { padding: 14px 16px; }
       .campus-map { height: 340px; }
     }
+    /* Real Leaflet Map Pin & Building Label Styles */
+    .campus-map { z-index: 1; border: 1.5px solid #CBD5E1; }
+    .map-pin {
+      width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #FFFFFF;
+      transition: transform 0.15s ease;
+    }
+    .map-pin.high { background: #EF4444; box-shadow: 0 0 12px rgba(239,68,68,0.85); }
+    .map-pin.med { background: #F59E0B; box-shadow: 0 0 12px rgba(245,158,11,0.85); }
+    .map-pin.low { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,0.85); }
+    .bldg-tag {
+      background: rgba(255,255,255,0.92); color: #1E293B; border: 1.5px solid #6366F1;
+      padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      white-space: nowrap; box-shadow: 0 4px 10px rgba(15,23,42,0.18); cursor: pointer;
+    }
+    .bldg-tag:hover { background: #6366F1; color: #FFFFFF; }
   </style>
 </head>
 <body>
@@ -160,14 +177,7 @@
         <span>Live Campus Map (Click a building or pin)</span>
         <span class="gps-status" id="gpsStatus">GPS: Ready</span>
       </div>
-      <div class="campus-map" id="campusMap">
-        <div class="building" style="left:8%; top:14%; width:26%; height:28%;" onclick="selectBuilding('Academic Block')">Academic Block</div>
-        <div class="building" style="left:42%; top:10%; width:30%; height:24%;" onclick="selectBuilding('Girls Hostel')">Girls Hostel</div>
-        <div class="building" style="left:60%; top:46%; width:28%; height:26%;" onclick="selectBuilding('Central Library')">Central Library</div>
-        <div class="building" style="left:16%; top:62%; width:26%; height:24%;" onclick="selectBuilding('Campus Canteen')">Campus Canteen</div>
-        <div class="building" style="left:48%; top:78%; width:28%; height:16%;" onclick="selectBuilding('Computer Labs')">Computer Labs</div>
-        <div class="pin-user" id="userDot" title="You are here"></div>
-      </div>
+      <div class="campus-map" id="campusMap"></div>
     </section>
 
     <section class="panel">

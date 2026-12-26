@@ -1,11 +1,14 @@
 import { addReport, upvoteReport, subscribeToReports } from "./firebase-config.js";
 
+// Real GPS coordinates for R.M.D. Engineering College, Kavaraipettai
+const CAMPUS_CENTER = [13.3592, 80.1407];
+
 const buildingCoords = {
-  "Academic Block": { x: 21, y: 28 },
-  "Girls Hostel": { x: 57, y: 22 },
-  "Central Library": { x: 74, y: 59 },
-  "Campus Canteen": { x: 29, y: 74 },
-  "Computer Labs": { x: 62, y: 86 }
+  "Academic Block":  { lat: 13.3593, lng: 80.1406 },
+  "Girls Hostel":    { lat: 13.3601, lng: 80.1415 },
+  "Central Library": { lat: 13.3589, lng: 80.1412 },
+  "Campus Canteen":  { lat: 13.3586, lng: 80.1402 },
+  "Computer Labs":   { lat: 13.3596, lng: 80.1399 }
 };
 
 // Block-specific form rules
@@ -58,8 +61,68 @@ let activeFilter = "All";
 let uploadedPhotoData = "";
 let issues = [];
 let toastTimer = null;
+let selectedCoords = null;
+let userMarker = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 
+// --- Initialize Real Leaflet Map ---
+const map = L.map("campusMap", { zoomControl: true }).setView(CAMPUS_CENTER, 17);
+
+const satelliteLayer = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 19, attribution: "Esri Satellite" }
+);
+
+const streetLayer = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 19, attribution: "© OpenStreetMap" }
+);
+
+// Default to Satellite view + add layer switcher
+satelliteLayer.addTo(map);
+L.control.layers({ "Satellite": satelliteLayer, "Street Map": streetLayer }).addTo(map);
+
+const issueLayer = L.layerGroup().addTo(map);
+
+// Add clickable building label badges on the real campus map
+Object.entries(buildingCoords).forEach(([name, coords]) => {
+  const icon = L.divIcon({
+    className: "",
+    html: `<div class="bldg-tag">${name}</div>`,
+    iconSize: [110, 24],
+    iconAnchor: [55, 12]
+  });
+  L.marker([coords.lat, coords.lng], { icon })
+    .addTo(map)
+    .on("click", (e) => {
+      L.DomEvent.stopPropagation(e);
+      selectedCoords = { lat: coords.lat, lng: coords.lng };
+      selectBuilding(name);
+    });
+});
+
+// Tap anywhere on the real campus map to drop a pin at that exact GPS spot
+map.on("click", (e) => {
+  selectedCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+  const nearest = findNearestBuilding(e.latlng.lat, e.latlng.lng);
+  selectBuilding(nearest);
+  showToast(`Spot selected near ${nearest}`);
+});
+
+function findNearestBuilding(lat, lng) {
+  let closest = "Academic Block";
+  let minDist = Infinity;
+  Object.entries(buildingCoords).forEach(([name, c]) => {
+    const d = Math.hypot(c.lat - lat, c.lng - lng);
+    if (d < minDist) {
+      minDist = d;
+      closest = name;
+    }
+  });
+  return closest;
+}
+
+// Real-time listener from Firestore
 subscribeToReports((liveReports) => {
   issues = liveReports;
   render();
@@ -79,7 +142,6 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-// Dynamically update modal inputs when Building or Report Type changes
 function updateDynamicForm() {
   const bldg = document.getElementById("bldgInput").value;
   const cfg = blockConfig[bldg] || blockConfig["Academic Block"];
@@ -95,7 +157,6 @@ function updateDynamicForm() {
   const titleInput = document.getElementById("titleInput");
   const sevInput = document.getElementById("sevInput");
 
-  // Show Crowd vs Issue selector for Library / Canteen
   if (cfg.hasCrowdOption) {
     typeField.style.display = "flex";
   } else {
@@ -104,11 +165,8 @@ function updateDynamicForm() {
   }
 
   const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
-
-  // Populate Floor dropdown
   floorInput.innerHTML = cfg.floors.map((f) => `<option value="${f}">${f}</option>`).join("");
 
-  // Area presets & Room input
   roomLabel.textContent = cfg.roomLabel;
   roomInput.placeholder = cfg.roomPlaceholder;
   if (cfg.areaPresets.length > 0) {
@@ -121,12 +179,10 @@ function updateDynamicForm() {
     roomInput.value = "";
   }
 
-  // Asset / Crowd dropdown
   const assetList = isCrowd ? cfg.crowdAssets : cfg.assets;
   assetLabel.textContent = isCrowd ? "Crowd Status" : "Asset / Equipment";
   assetInput.innerHTML = assetList.map((a) => `<option value="${a}">${a}</option>`).join("");
 
-  // Title & Severity defaults
   if (isCrowd) {
     titleLabel.textContent = "Quick Note";
     titleInput.placeholder = "e.g. Plenty of seats near window";
@@ -205,11 +261,10 @@ function matchesFilter(item) {
 
 function render() {
   const feed = document.getElementById("feedList");
-  const map = document.getElementById("campusMap");
   const filtered = issues.filter(matchesFilter);
 
   document.getElementById("issueCount").textContent = `${filtered.length} Active Pin${filtered.length === 1 ? "" : "s"}`;
-  map.querySelectorAll(".pin").forEach((p) => p.remove());
+  issueLayer.clearLayers();
   feed.innerHTML = "";
 
   if (filtered.length === 0) {
@@ -217,20 +272,26 @@ function render() {
     return;
   }
 
-  filtered.forEach((item) => {
+  filtered.forEach((item, idx) => {
     const statusText = item.status || "Open";
     const pinColorClass = statusText === "Fixed" ? "low" : (item.sev || "med");
+    const fallback = buildingCoords[item.bldg] || { lat: CAMPUS_CENTER[0], lng: CAMPUS_CENTER[1] };
 
-    const pin = document.createElement("div");
-    pin.className = `pin ${pinColorClass}`;
-    pin.style.left = `${item.x ?? 50}%`;
-    pin.style.top = `${item.y ?? 50}%`;
-    pin.title = `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
-    pin.addEventListener("click", (e) => {
-      e.stopPropagation();
-      focusCard(item.id);
+    // Use real GPS lat/lng if saved, otherwise offset slightly around the building
+    const lat = item.lat ?? fallback.lat + ((idx % 3) - 1) * 0.00012;
+    const lng = item.lng ?? fallback.lng + (Math.floor(idx / 3) - 1) * 0.00012;
+
+    const pinIcon = L.divIcon({
+      className: "",
+      html: `<div class="map-pin ${pinColorClass}"></div>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
     });
-    map.appendChild(pin);
+
+    L.marker([lat, lng], { icon: pinIcon })
+      .addTo(issueLayer)
+      .bindTooltip(`[${statusText}] ${item.bldg} • ${item.room} • ${item.title}`, { direction: "top" })
+      .on("click", () => focusCard(item.id));
 
     const isVoted = votedIds.has(String(item.id));
     const statusCls = "status-" + statusText.replace(/\s+/g, "");
@@ -238,6 +299,8 @@ function render() {
     const card = document.createElement("div");
     card.id = `card-${item.id}`;
     card.className = `issue-card ${pinColorClass}`;
+    card.style.cursor = "pointer";
+    card.onclick = () => map.flyTo([lat, lng], 18, { duration: 0.6 });
     card.innerHTML = `
       <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>${item.room}</span></div>
       <div class="issue-title">${item.title}</div>
@@ -247,7 +310,7 @@ function render() {
           <span class="tag">${item.asset}</span>
           <span class="status-badge ${statusCls}">${statusText}</span>
         </div>
-        <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
+        <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="event.stopPropagation(); upvote('${item.id}')">
           ${isVoted ? "✓" : "+1"} (${item.votes || 1})
         </button>
       </div>`;
@@ -291,7 +354,6 @@ function selectBuilding(name) {
 
 function detectLocation() {
   const status = document.getElementById("gpsStatus");
-  const dot = document.getElementById("userDot");
   if (!navigator.geolocation) {
     status.textContent = "GPS not supported";
     return;
@@ -299,16 +361,24 @@ function detectLocation() {
   status.textContent = "Locating...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      status.textContent = `GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-      dot.style.left = "48%";
-      dot.style.top = "48%";
-      dot.style.display = "block";
+      const { latitude, longitude } = pos.coords;
+      status.textContent = `GPS locked (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([latitude, longitude], {
+        radius: 8,
+        fillColor: "#2563EB",
+        color: "#FFFFFF",
+        weight: 3,
+        fillOpacity: 1
+      }).addTo(map).bindPopup("You are here");
+      map.flyTo([latitude, longitude], 18, { duration: 0.8 });
       showToast("Live GPS locked!");
     },
     () => {
-      status.textContent = "GPS blocked — click a building manually";
+      status.textContent = "GPS blocked — tap a building on the map";
       showToast("Location blocked — tap a building instead");
-    }
+    },
+    { enableHighAccuracy: true }
   );
 }
 
@@ -316,7 +386,10 @@ function openModal() {
   updateDynamicForm();
   document.getElementById("reportModal").classList.add("open");
 }
-function closeModal() { document.getElementById("reportModal").classList.remove("open"); }
+function closeModal() {
+  selectedCoords = null;
+  document.getElementById("reportModal").classList.remove("open");
+}
 
 document.getElementById("reportForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -326,7 +399,9 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
 
   try {
     const bldg = document.getElementById("bldgInput").value;
-    const base = buildingCoords[bldg] || { x: 50, y: 50 };
+    const base = buildingCoords[bldg] || { lat: CAMPUS_CENTER[0], lng: CAMPUS_CENTER[1] };
+    const lat = selectedCoords?.lat ?? base.lat + (Math.random() - 0.5) * 0.00025;
+    const lng = selectedCoords?.lng ?? base.lng + (Math.random() - 0.5) * 0.00025;
     const rawRoom = document.getElementById("roomInput").value.trim().toUpperCase();
 
     await addReport({
@@ -337,8 +412,8 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
       title: document.getElementById("titleInput").value.trim(),
       sev: document.getElementById("sevInput").value,
       photo: uploadedPhotoData,
-      x: Math.min(92, Math.max(8, base.x + (Math.random() - 0.5) * 10)),
-      y: Math.min(90, Math.max(10, base.y + (Math.random() - 0.5) * 8))
+      lat,
+      lng
     });
 
     uploadedPhotoData = "";
@@ -356,7 +431,6 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
   }
 });
 
-// Initialize form on load
 updateDynamicForm();
 
 window.setFilter = setFilter;
