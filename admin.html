@@ -100,10 +100,9 @@
     <section class="panel">
       <div class="toolbar">
         <div class="filters">
-          <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+          <button class="filter-btn active" onclick="setFilter('All', this)">All Active</button>
           <button class="filter-btn" onclick="setFilter('Open', this)">Open</button>
           <button class="filter-btn" onclick="setFilter('In Progress', this)">In Progress</button>
-          <button class="filter-btn" onclick="setFilter('Fixed', this)">Fixed</button>
         </div>
         <input type="text" id="adminSearch" class="search-input" placeholder="Search room, asset, or building..." oninput="setSearch(this.value)" />
         <button class="batch-toggle" id="sortBtn" onclick="toggleSort()">Sort: Floor Batching</button>

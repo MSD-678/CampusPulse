@@ -26,6 +26,14 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
+// Normalize floor strings so "1st floor" and "1st Floor" always batch together
+function normalizeFloor(floor) {
+  return (floor || "Unknown")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function getUrgency(r) {
   return (r.votes || 1) * (sevWeight[r.sev] || 1);
 }
@@ -68,69 +76,87 @@ function closePhoto() {
   if (box) box.classList.remove("open");
 }
 
+function buildRow(r) {
+  const statusText = r.status || "Open";
+  const floorClean = normalizeFloor(r.floor);
+  const photoCell = r.photo
+    ? `<img class="admin-thumb" src="${r.photo}" alt="Issue photo" onclick="openPhoto('${r.photo}')" title="Click to zoom" />`
+    : `<span class="no-photo">—</span>`;
+
+  return `
+    <tr>
+      <td>
+        <div class="issue-title"><span class="sev-dot sev-${r.sev || "med"}"></span>${r.title}</div>
+        <div class="issue-sub">+${r.votes || 1} student upvotes</div>
+      </td>
+      <td>${photoCell}</td>
+      <td><strong>${r.room}</strong> · ${r.asset}</td>
+      <td><span class="batch-pill">${r.bldg} · ${floorClean}</span></td>
+      <td><span class="score-pill">${getUrgency(r)}</span></td>
+      <td>
+        <select class="status-select ${statusText.replace(/\s+/g, "")}" onchange="updateStatus('${r.id}', this.value)">
+          <option value="Open" ${statusText === "Open" ? "selected" : ""}>Open</option>
+          <option value="In Progress" ${statusText === "In Progress" ? "selected" : ""}>In Progress</option>
+          <option value="Fixed" ${statusText === "Fixed" ? "selected" : ""}>Fixed</option>
+        </select>
+      </td>
+    </tr>`;
+}
+
 function renderTable() {
-  const active = reports.filter((r) => r.status !== "Fixed");
+  const active = reports.filter((r) => (r.status || "Open") !== "Fixed");
   const fixed = reports.filter((r) => r.status === "Fixed");
 
+  // Count only floors with 2+ active issues as a true "Floor Batch"
+  const floorCounts = {};
+  active.forEach((r) => {
+    const key = `${r.bldg} - ${normalizeFloor(r.floor)}`;
+    floorCounts[key] = (floorCounts[key] || 0) + 1;
+  });
+  const realBatches = Object.values(floorCounts).filter((count) => count >= 2).length;
+
   document.getElementById("kpiActive").textContent = active.length;
-  document.getElementById("kpiBatches").textContent = new Set(
-    active.map((r) => `${r.bldg} - ${r.floor}`)
-  ).size;
+  document.getElementById("kpiBatches").textContent = realBatches;
   document.getElementById("kpiFixed").textContent = fixed.length;
 
-  let list =
+  const archiveCount = document.getElementById("fixedArchiveCount");
+  if (archiveCount) archiveCount.textContent = fixed.length;
+
+  // Filter & sort Active Queue
+  let activeList =
     currentFilter === "All"
-      ? [...reports]
-      : reports.filter((r) => (r.status || "Open") === currentFilter);
+      ? [...active]
+      : active.filter((r) => (r.status || "Open") === currentFilter);
 
   if (searchQuery) {
-    list = list.filter((r) =>
+    activeList = activeList.filter((r) =>
       `${r.bldg || ""} ${r.floor || ""} ${r.room || ""} ${r.asset || ""} ${r.title || ""}`
         .toLowerCase()
         .includes(searchQuery)
     );
   }
 
-  list.sort((a, b) =>
+  activeList.sort((a, b) =>
     sortByBatch
-      ? `${a.bldg} ${a.floor}`.localeCompare(`${b.bldg} ${b.floor}`) ||
+      ? `${a.bldg} ${normalizeFloor(a.floor)}`.localeCompare(`${b.bldg} ${normalizeFloor(b.floor)}`) ||
         getUrgency(b) - getUrgency(a)
       : getUrgency(b) - getUrgency(a)
   );
 
   const tbody = document.getElementById("tableBody");
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No matching campus issues found.</td></tr>`;
-    return;
+  tbody.innerHTML =
+    activeList.length === 0
+      ? `<tr class="empty-row"><td colspan="6">No active issues right now.</td></tr>`
+      : activeList.map(buildRow).join("");
+
+  // Render Fixed Archive Table
+  const fixedBody = document.getElementById("fixedTableBody");
+  if (fixedBody) {
+    fixedBody.innerHTML =
+      fixed.length === 0
+        ? `<tr class="empty-row"><td colspan="6">No fixed issues yet.</td></tr>`
+        : fixed.map(buildRow).join("");
   }
-
-  tbody.innerHTML = list
-    .map((r) => {
-      const statusText = r.status || "Open";
-      const photoCell = r.photo
-        ? `<img class="admin-thumb" src="${r.photo}" alt="Issue photo" onclick="openPhoto('${r.photo}')" title="Click to zoom" />`
-        : `<span class="no-photo">—</span>`;
-
-      return `
-        <tr>
-          <td>
-            <div class="issue-title"><span class="sev-dot sev-${r.sev || "med"}"></span>${r.title}</div>
-            <div class="issue-sub">+${r.votes || 1} student upvotes</div>
-          </td>
-          <td>${photoCell}</td>
-          <td><strong>Room ${r.room}</strong> · ${r.asset}</td>
-          <td><span class="batch-pill">${r.bldg} · ${r.floor}</span></td>
-          <td><span class="score-pill">${getUrgency(r)}</span></td>
-          <td>
-            <select class="status-select ${statusText.replace(/\s+/g, "")}" onchange="updateStatus('${r.id}', this.value)">
-              <option value="Open" ${statusText === "Open" ? "selected" : ""}>Open</option>
-              <option value="In Progress" ${statusText === "In Progress" ? "selected" : ""}>In Progress</option>
-              <option value="Fixed" ${statusText === "Fixed" ? "selected" : ""}>Fixed</option>
-            </select>
-          </td>
-        </tr>`;
-    })
-    .join("");
 }
 
 window.setFilter = setFilter;

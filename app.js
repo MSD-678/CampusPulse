@@ -8,6 +8,52 @@ const buildingCoords = {
   "Computer Labs": { x: 62, y: 86 }
 };
 
+// Block-specific form rules
+const blockConfig = {
+  "Girls Hostel": {
+    hasCrowdOption: false,
+    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
+    areaPresets: ["Hostel Room", "Washroom", "Corridor / Water Cooler"],
+    roomLabel: "Room No. / Area",
+    roomPlaceholder: "e.g. 406",
+    assets: ["AC-1", "AC-2", "Fan-1", "Fan-2", "Geyser", "Wi-Fi AP", "Water Supply", "Light"]
+  },
+  "Academic Block": {
+    hasCrowdOption: false,
+    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
+    areaPresets: [],
+    roomLabel: "Classroom Code",
+    roomPlaceholder: "e.g. CS102, EC204",
+    assets: ["Fan-1", "Fan-2", "Projector", "Wi-Fi AP", "AC", "Smart Board", "Bench / Desk"]
+  },
+  "Central Library": {
+    hasCrowdOption: true,
+    floors: ["Ground Floor", "1st Floor", "2nd Floor"],
+    areaPresets: ["Reading Hall", "Digital Section", "Reference Section"],
+    roomLabel: "Section",
+    roomPlaceholder: "e.g. Reading Hall",
+    assets: ["AC", "Wi-Fi AP", "Fan", "Power Socket", "Light"],
+    crowdAssets: ["Crowd: Quiet & Seats Open", "Crowd: Moderate", "Crowd: Full / No Seats"]
+  },
+  "Campus Canteen": {
+    hasCrowdOption: true,
+    floors: ["Ground Floor"],
+    areaPresets: ["Main Counter", "Seating Area", "Wash Basin"],
+    roomLabel: "Area",
+    roomPlaceholder: "e.g. Main Counter",
+    assets: ["Fan", "Water Cooler", "Cleanliness", "Billing Counter"],
+    crowdAssets: ["Crowd: Short Queue", "Crowd: Busy", "Crowd: Long Queue"]
+  },
+  "Computer Labs": {
+    hasCrowdOption: false,
+    floors: ["Ground Floor", "1st Floor", "2nd Floor"],
+    areaPresets: ["CSE Lab 1", "CSE Lab 2", "AI & DS Lab", "Project Lab"],
+    roomLabel: "Lab Name / System No.",
+    roomPlaceholder: "e.g. Lab 2 - PC 14",
+    assets: ["PC / Monitor", "AC", "Wi-Fi / LAN", "Projector", "Power / UPS"]
+  }
+};
+
 let activeFilter = "All";
 let uploadedPhotoData = "";
 let issues = [];
@@ -32,6 +78,87 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
+
+// Dynamically update modal inputs when Building or Report Type changes
+function updateDynamicForm() {
+  const bldg = document.getElementById("bldgInput").value;
+  const cfg = blockConfig[bldg] || blockConfig["Academic Block"];
+  const typeField = document.getElementById("typeField");
+  const typeInput = document.getElementById("typeInput");
+  const floorInput = document.getElementById("floorInput");
+  const areaPreset = document.getElementById("areaPreset");
+  const roomLabel = document.getElementById("roomLabel");
+  const roomInput = document.getElementById("roomInput");
+  const assetLabel = document.getElementById("assetLabel");
+  const assetInput = document.getElementById("assetInput");
+  const titleLabel = document.getElementById("titleLabel");
+  const titleInput = document.getElementById("titleInput");
+  const sevInput = document.getElementById("sevInput");
+
+  // Show Crowd vs Issue selector for Library / Canteen
+  if (cfg.hasCrowdOption) {
+    typeField.style.display = "flex";
+  } else {
+    typeField.style.display = "none";
+    typeInput.value = "Issue";
+  }
+
+  const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
+
+  // Populate Floor dropdown
+  floorInput.innerHTML = cfg.floors.map((f) => `<option value="${f}">${f}</option>`).join("");
+
+  // Area presets & Room input
+  roomLabel.textContent = cfg.roomLabel;
+  roomInput.placeholder = cfg.roomPlaceholder;
+  if (cfg.areaPresets.length > 0) {
+    areaPreset.style.display = "block";
+    areaPreset.innerHTML = cfg.areaPresets.map((a) => `<option value="${a}">${a}</option>`).join("");
+    syncAreaPreset();
+  } else {
+    areaPreset.style.display = "none";
+    roomInput.style.display = "block";
+    roomInput.value = "";
+  }
+
+  // Asset / Crowd dropdown
+  const assetList = isCrowd ? cfg.crowdAssets : cfg.assets;
+  assetLabel.textContent = isCrowd ? "Crowd Status" : "Asset / Equipment";
+  assetInput.innerHTML = assetList.map((a) => `<option value="${a}">${a}</option>`).join("");
+
+  // Title & Severity defaults
+  if (isCrowd) {
+    titleLabel.textContent = "Quick Note";
+    titleInput.placeholder = "e.g. Plenty of seats near window";
+    sevInput.value = "low";
+  } else {
+    titleLabel.textContent = "What's wrong?";
+    titleInput.placeholder = "e.g. AC water leaking / Fan not rotating";
+    sevInput.value = "high";
+  }
+}
+
+function syncAreaPreset() {
+  const bldg = document.getElementById("bldgInput").value;
+  const preset = document.getElementById("areaPreset").value;
+  const roomInput = document.getElementById("roomInput");
+
+  if (bldg === "Girls Hostel" && preset === "Hostel Room") {
+    roomInput.style.display = "block";
+    roomInput.value = "";
+    roomInput.placeholder = "Enter room no. (e.g. 406)";
+  } else if (bldg === "Computer Labs") {
+    roomInput.style.display = "block";
+    roomInput.value = preset;
+  } else {
+    roomInput.style.display = "none";
+    roomInput.value = preset;
+  }
+}
+
+document.getElementById("bldgInput").addEventListener("change", updateDynamicForm);
+document.getElementById("typeInput").addEventListener("change", updateDynamicForm);
+document.getElementById("areaPreset").addEventListener("change", syncAreaPreset);
 
 function focusCard(id) {
   const card = document.getElementById(`card-${id}`);
@@ -71,7 +198,7 @@ function matchesFilter(item) {
   if (activeFilter === "All") return true;
   if (activeFilter === "High") return item.sev === "high" && item.status !== "Fixed";
   const text = `${item.asset || ""} ${item.title || ""}`.toLowerCase();
-  if (activeFilter === "Crowd") return text.includes("crowd") || text.includes("quiet");
+  if (activeFilter === "Crowd") return text.includes("crowd") || text.includes("quiet") || text.includes("queue");
   if (activeFilter === "Wi-Fi") return text.includes("wi-fi") || text.includes("wifi");
   return true;
 }
@@ -98,7 +225,7 @@ function render() {
     pin.className = `pin ${pinColorClass}`;
     pin.style.left = `${item.x ?? 50}%`;
     pin.style.top = `${item.y ?? 50}%`;
-    pin.title = `[${statusText}] ${item.bldg} • Room ${item.room} • ${item.asset}: ${item.title}`;
+    pin.title = `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
     pin.addEventListener("click", (e) => {
       e.stopPropagation();
       focusCard(item.id);
@@ -112,7 +239,7 @@ function render() {
     card.id = `card-${item.id}`;
     card.className = `issue-card ${pinColorClass}`;
     card.innerHTML = `
-      <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>Room ${item.room}</span></div>
+      <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>${item.room}</span></div>
       <div class="issue-title">${item.title}</div>
       ${item.photo ? `<img class="thumb" src="${item.photo}" alt="Issue photo" />` : ""}
       <div class="issue-footer">
@@ -156,33 +283,9 @@ if (photoInput) {
   });
 }
 
-const titleInput = document.getElementById("titleInput");
-if (titleInput) {
-  titleInput.addEventListener("input", () => {
-    const text = titleInput.value.toLowerCase();
-    const sevSelect = document.getElementById("sevInput");
-    const assetInput = document.getElementById("assetInput");
-
-    if (/(leak|spark|shock|fire|no power|broken ac|geyser|flood)/.test(text)) {
-      sevSelect.value = "high";
-    } else if (/(wi-fi|wifi|slow|fan|light|hot water|crowded|queue)/.test(text)) {
-      sevSelect.value = "med";
-    } else if (/(quiet|empty|seats|open|clean)/.test(text)) {
-      sevSelect.value = "low";
-    }
-
-    if (!assetInput.value.trim()) {
-      if (text.includes("ac")) assetInput.value = "AC-2";
-      else if (text.includes("wi-fi") || text.includes("wifi")) assetInput.value = "Wi-Fi AP";
-      else if (text.includes("fan")) assetInput.value = "Fan-1";
-      else if (text.includes("geyser") || text.includes("hot water")) assetInput.value = "Geyser-1";
-      else if (text.includes("crowd") || text.includes("quiet") || text.includes("seats")) assetInput.value = "Crowd";
-    }
-  });
-}
-
 function selectBuilding(name) {
   document.getElementById("bldgInput").value = name;
+  updateDynamicForm();
   openModal();
 }
 
@@ -209,7 +312,10 @@ function detectLocation() {
   );
 }
 
-function openModal() { document.getElementById("reportModal").classList.add("open"); }
+function openModal() {
+  updateDynamicForm();
+  document.getElementById("reportModal").classList.add("open");
+}
 function closeModal() { document.getElementById("reportModal").classList.remove("open"); }
 
 document.getElementById("reportForm").addEventListener("submit", async (e) => {
@@ -221,12 +327,13 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
   try {
     const bldg = document.getElementById("bldgInput").value;
     const base = buildingCoords[bldg] || { x: 50, y: 50 };
+    const rawRoom = document.getElementById("roomInput").value.trim().toUpperCase();
 
     await addReport({
       bldg,
-      floor: document.getElementById("floorInput").value.trim(),
-      room: document.getElementById("roomInput").value.trim(),
-      asset: document.getElementById("assetInput").value.trim(),
+      floor: document.getElementById("floorInput").value,
+      room: rawRoom,
+      asset: document.getElementById("assetInput").value,
       title: document.getElementById("titleInput").value.trim(),
       sev: document.getElementById("sevInput").value,
       photo: uploadedPhotoData,
@@ -248,6 +355,9 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
     submitBtn.textContent = "Pin to Map";
   }
 });
+
+// Initialize form on load
+updateDynamicForm();
 
 window.setFilter = setFilter;
 window.upvote = upvote;

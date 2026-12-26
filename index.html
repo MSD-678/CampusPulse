@@ -192,29 +192,61 @@
         <div class="field">
           <label>Building / Zone</label>
           <select id="bldgInput" required>
-            <option>Girls Hostel</option><option>Academic Block</option>
-            <option>Central Library</option><option>Campus Canteen</option><option>Computer Labs</option>
+            <option value="Girls Hostel">Girls Hostel</option>
+            <option value="Academic Block">Academic Block</option>
+            <option value="Central Library">Central Library</option>
+            <option value="Campus Canteen">Campus Canteen</option>
+            <option value="Computer Labs">Computer Labs</option>
           </select>
         </div>
-        <div class="field-row">
-          <div class="field"><label>Floor</label><input type="text" id="floorInput" placeholder="e.g. 4th Floor" required /></div>
-          <div class="field"><label>Room No.</label><input type="text" id="roomInput" placeholder="e.g. 406" required /></div>
+
+        <!-- Shown only for Central Library / Canteen -->
+        <div class="field" id="typeField" style="display:none;">
+          <label>Report Type</label>
+          <select id="typeInput">
+            <option value="Issue">Maintenance Issue</option>
+            <option value="Crowd">Live Crowd / Seat Update</option>
+          </select>
         </div>
+
         <div class="field-row">
-          <div class="field"><label>Asset ID (Fan / AC / Wi-Fi)</label><input type="text" id="assetInput" placeholder="e.g. AC-2" required /></div>
+          <div class="field">
+            <label>Floor</label>
+            <select id="floorInput" required></select>
+          </div>
+          <div class="field" id="areaField">
+            <label id="roomLabel">Room / Area</label>
+            <select id="areaPreset" style="display:none; margin-bottom:6px;"></select>
+            <input type="text" id="roomInput" placeholder="e.g. 406" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label id="assetLabel">Asset / Category</label>
+            <select id="assetInput" required></select>
+          </div>
           <div class="field">
             <label>Severity</label>
             <select id="sevInput">
-              <option value="high">High (Urgent)</option><option value="med">Medium</option><option value="low">Low / Info</option>
+              <option value="high">High (Urgent)</option>
+              <option value="med">Medium</option>
+              <option value="low">Low / Info</option>
             </select>
           </div>
         </div>
-        <div class="field"><label>What's wrong?</label><input type="text" id="titleInput" placeholder="e.g. AC water leaking onto bed" required /></div>
+
+        <div class="field">
+          <label id="titleLabel">What's wrong?</label>
+          <input type="text" id="titleInput" placeholder="e.g. AC water leaking onto bed" required />
+        </div>
+
         <div class="field">
           <label>Photo (Optional — auto-compressed)</label>
           <input type="file" id="photoInput" accept="image/*" />
           <img id="photoPreview" alt="Preview" />
         </div>
+
         <div class="modal-actions">
           <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
           <button type="submit" class="btn-primary">Pin to Map</button>
