@@ -20,6 +20,26 @@ subscribeToReports((liveReports) => {
   render();
 });
 
+// Shrink phone photos before saving to Firestore (stays well under 1 MB)
+function compressImage(file, maxWidth = 720, quality = 0.7) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function setFilter(filter, btn) {
   activeFilter = filter;
   document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
@@ -29,7 +49,7 @@ function setFilter(filter, btn) {
 
 function matchesFilter(item) {
   if (activeFilter === "All") return true;
-  if (activeFilter === "High") return item.sev === "high";
+  if (activeFilter === "High") return item.sev === "high" && item.status !== "Fixed";
   const text = `${item.asset || ""} ${item.title || ""}`.toLowerCase();
   if (activeFilter === "Crowd") return text.includes("crowd") || text.includes("quiet");
   if (activeFilter === "Wi-Fi") return text.includes("wi-fi") || text.includes("wifi");
@@ -46,19 +66,21 @@ function render() {
   feed.innerHTML = "";
 
   filtered.forEach((item) => {
+    const statusText = item.status || "Open";
+    const pinColorClass = statusText === "Fixed" ? "low" : (item.sev || "med");
+
     const pin = document.createElement("div");
-    pin.className = `pin ${item.sev || "med"}`;
+    pin.className = `pin ${pinColorClass}`;
     pin.style.left = `${item.x ?? 50}%`;
     pin.style.top = `${item.y ?? 50}%`;
-    pin.title = `${item.bldg} • Room ${item.room} • ${item.asset}: ${item.title}`;
+    pin.title = `[${statusText}] ${item.bldg} • Room ${item.room} • ${item.asset}: ${item.title}`;
     map.appendChild(pin);
 
     const isVoted = votedIds.has(String(item.id));
-    const statusText = item.status || "Open";
     const statusCls = "status-" + statusText.replace(/\s+/g, "");
 
     const card = document.createElement("div");
-    card.className = `issue-card ${item.sev || "med"}`;
+    card.className = `issue-card ${pinColorClass}`;
     card.innerHTML = `
       <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>Room ${item.room}</span></div>
       <div class="issue-title">${item.title}</div>
@@ -83,9 +105,10 @@ async function upvote(id) {
   await upvoteReport(id);
 }
 
+// Photo upload with auto-compression
 const photoInput = document.getElementById("photoInput");
 if (photoInput) {
-  photoInput.addEventListener("change", (e) => {
+  photoInput.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     const preview = document.getElementById("photoPreview");
     if (!file) {
@@ -93,13 +116,35 @@ if (photoInput) {
       preview.style.display = "none";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      uploadedPhotoData = ev.target.result;
-      preview.src = uploadedPhotoData;
-      preview.style.display = "block";
-    };
-    reader.readAsDataURL(file);
+    uploadedPhotoData = await compressImage(file);
+    preview.src = uploadedPhotoData;
+    preview.style.display = "block";
+  });
+}
+
+// Smart Auto-Tagger (auto-sets Severity & suggests Asset ID from description)
+const titleInput = document.getElementById("titleInput");
+if (titleInput) {
+  titleInput.addEventListener("input", () => {
+    const text = titleInput.value.toLowerCase();
+    const sevSelect = document.getElementById("sevInput");
+    const assetInput = document.getElementById("assetInput");
+
+    if (/(leak|spark|shock|fire|no power|broken ac|geyser|flood)/.test(text)) {
+      sevSelect.value = "high";
+    } else if (/(wi-fi|wifi|slow|fan|light|hot water|crowded|queue)/.test(text)) {
+      sevSelect.value = "med";
+    } else if (/(quiet|empty|seats|open|clean)/.test(text)) {
+      sevSelect.value = "low";
+    }
+
+    if (!assetInput.value.trim()) {
+      if (text.includes("ac")) assetInput.value = "AC-2";
+      else if (text.includes("wi-fi") || text.includes("wifi")) assetInput.value = "Wi-Fi AP";
+      else if (text.includes("fan")) assetInput.value = "Fan-1";
+      else if (text.includes("geyser") || text.includes("hot water")) assetInput.value = "Geyser-1";
+      else if (text.includes("crowd") || text.includes("quiet") || text.includes("seats")) assetInput.value = "Crowd";
+    }
   });
 }
 
