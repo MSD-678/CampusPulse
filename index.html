@@ -143,11 +143,17 @@
       background: #DCFCE7; border: 1px solid #86EFAC; color: #166534;
       padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; margin-top: 2px;
     }
+    .fixed-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .btn-okay {
       background: #15803D; color: #FFFFFF; border: none; border-radius: 6px;
       padding: 4px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .btn-okay:hover { background: #166534; }
+    .btn-rereport {
+      background: #FFFFFF; color: #B91C1C; border: 1px solid #FCA5A5; border-radius: 6px;
+      padding: 4px 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-rereport:hover { background: #FEF2F2; }
 
     .issue-meta { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--muted); gap: 6px; }
     .issue-title { font-size: 0.92rem; font-weight: 700; }
@@ -294,13 +300,14 @@
           <div class="field">
             <label id="roomLabel">Area / Room</label>
             <select id="areaPreset"></select>
+            <select id="roomSelect" style="display:none; margin-top:6px;"></select>
             <input type="text" id="roomInput" placeholder="e.g. CS207" style="display:none; margin-top:6px;" />
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label id="assetLabel">Asset / Equipment</label>
+            <label id="assetLabel">Asset / Fixture</label>
             <select id="assetInput" required></select>
           </div>
           <div class="field">

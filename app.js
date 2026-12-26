@@ -8,7 +8,7 @@ const buildingCoords = {
   "Senior GH": { x: 93, y: 20 }
 };
 
-// Approximate GPS bounding box matching Livemap_demo_clean.png (tweak if dot shifts slightly on campus)
+// Approximate GPS bounding box matching Livemap_demo_clean.png
 const CAMPUS_BOUNDS = {
   north: 13.3607,
   south: 13.3568,
@@ -30,7 +30,7 @@ const cseRoomAssets = [
   "AC", "Projector", "Wi-Fi AP", "PC / System", "Water / Sink"
 ];
 
-// Exact floor, room/area, and asset rules for the 4 active zones
+// Exact floor, room series, and asset rules for the 4 active zones
 const blockConfig = {
   "CSE Block": {
     hasCrowdOption: true,
@@ -67,10 +67,17 @@ const blockConfig = {
   },
   "Senior GH": {
     hasCrowdOption: false,
-    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"],
+    floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor"],
+    // 4 floors: Ground (101–126), 1st (201–226), 2nd (301–326), 3rd/Top (401–426)
+    roomSeriesBase: {
+      "Ground Floor": 100,
+      "1st Floor": 200,
+      "2nd Floor": 300,
+      "3rd Floor": 400
+    },
     areasByFloor: {
       default: [
-        "Hostel Room (1–26)",
+        "Hostel Room",
         "Washroom — Top-Left Corner",
         "Washroom — Bottom-Right Corner",
         "Corridor / Water Cooler"
@@ -112,6 +119,7 @@ let activeFilter = "All";
 let uploadedPhotoData = "";
 let issues = [];
 let toastTimer = null;
+let rereportSource = null;
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 const dismissedFixedIds = new Set(JSON.parse(localStorage.getItem("cp_dismissed_fixed") || "[]"));
 
@@ -138,12 +146,60 @@ function showLockedZone(name) {
   showToast(`${name} is not active yet — tap CSE Block, Senior GH, GH Mess, or GH Court.`);
 }
 
-// Remove a Fixed card/pin from this user's view when they click "Okay"
 function dismissFixed(id) {
   dismissedFixedIds.add(String(id));
   localStorage.setItem("cp_dismissed_fixed", JSON.stringify([...dismissedFixedIds]));
   render();
   showToast("Removed from your feed");
+}
+
+function reReportIssue(id) {
+  const item = issues.find((i) => String(i.id) === String(id));
+  if (!item) return;
+
+  rereportSource = item;
+  const bldgName = buildingCoords[item.bldg] ? item.bldg : (legacyZoneMap[item.bldg] || "CSE Block");
+
+  document.getElementById("bldgInput").value = bldgName;
+  updateDynamicForm();
+
+  const floorInput = document.getElementById("floorInput");
+  if ([...floorInput.options].some((o) => o.value === item.floor)) {
+    floorInput.value = item.floor;
+    updateAreasAndAssets();
+  }
+
+  const areaPreset = document.getElementById("areaPreset");
+  const roomSelect = document.getElementById("roomSelect");
+  const roomInput = document.getElementById("roomInput");
+  const matchedArea = [...areaPreset.options].find((o) => o.value === item.room);
+
+  if (matchedArea) {
+    areaPreset.value = item.room;
+    syncAreaPresetAndAssets();
+  } else if (bldgName === "CSE Block" && item.room) {
+    areaPreset.value = [...areaPreset.options].find((o) => o.value.startsWith("Classroom"))?.value || areaPreset.value;
+    syncAreaPresetAndAssets();
+    roomInput.value = item.room;
+  } else if (bldgName === "Senior GH" && item.room) {
+    areaPreset.value = "Hostel Room";
+    syncAreaPresetAndAssets();
+    const cleaned = item.room.replace(/^ROOM\s*/i, "");
+    if ([...roomSelect.options].some((o) => o.value === cleaned)) {
+      roomSelect.value = cleaned;
+    }
+  }
+
+  const assetInput = document.getElementById("assetInput");
+  if ([...assetInput.options].some((o) => o.value === item.asset)) {
+    assetInput.value = item.asset;
+  }
+
+  document.getElementById("sevInput").value = "high";
+  document.getElementById("titleInput").value = "";
+  document.getElementById("titleInput").placeholder = "What is still wrong with the fix?";
+  document.querySelector("#reportModal h3").textContent = "Re-report Issue on Fix";
+  document.getElementById("reportModal").classList.add("open");
 }
 
 function updateDynamicForm() {
@@ -186,8 +242,10 @@ function syncAreaPresetAndAssets() {
   const bldg = document.getElementById("bldgInput").value;
   const cfg = blockConfig[bldg] || blockConfig["CSE Block"];
   const typeInput = document.getElementById("typeInput");
+  const floorInput = document.getElementById("floorInput");
   const areaPreset = document.getElementById("areaPreset");
   const roomLabel = document.getElementById("roomLabel");
+  const roomSelect = document.getElementById("roomSelect");
   const roomInput = document.getElementById("roomInput");
   const assetLabel = document.getElementById("assetLabel");
   const assetInput = document.getElementById("assetInput");
@@ -198,21 +256,28 @@ function syncAreaPresetAndAssets() {
   const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
   const preset = areaPreset.value || "";
 
-  // Show manual input for CSE Classroom codes (e.g. CS207) or Senior GH Room numbers
-  if (bldg === "CSE Block" && preset.startsWith("Classroom")) {
+  // Auto-generate room dropdown for Senior GH (101–126, 201–226, 301–326, 401–426)
+  if (bldg === "Senior GH" && preset === "Hostel Room") {
+    const base = cfg.roomSeriesBase[floorInput.value] || 100;
+    const rooms = Array.from({ length: 26 }, (_, i) => String(base + i + 1));
+    roomLabel.textContent = `Room No. (${base + 1}–${base + 26})`;
+    roomSelect.innerHTML = rooms.map((num) => `<option value="${num}">Room ${num}</option>`).join("");
+    roomSelect.style.display = "block";
+    roomSelect.required = true;
+    roomInput.style.display = "none";
+    roomInput.required = false;
+  } else if (bldg === "CSE Block" && preset.startsWith("Classroom")) {
     roomLabel.textContent = "Classroom Code";
+    roomSelect.style.display = "none";
+    roomSelect.required = false;
     roomInput.style.display = "block";
     roomInput.required = true;
     roomInput.value = "";
     roomInput.placeholder = "e.g. CS207";
-  } else if (bldg === "Senior GH" && preset === "Hostel Room (1–26)") {
-    roomLabel.textContent = "Room No. (1–26)";
-    roomInput.style.display = "block";
-    roomInput.required = true;
-    roomInput.value = "";
-    roomInput.placeholder = "e.g. 406 or 112";
   } else {
     roomLabel.textContent = bldg === "CSE Block" ? "Area / Wing" : "Specific Area";
+    roomSelect.style.display = "none";
+    roomSelect.required = false;
     roomInput.style.display = "none";
     roomInput.required = false;
     roomInput.value = preset;
@@ -306,7 +371,6 @@ function render() {
   const feed = document.getElementById("feedList");
   const mapEl = document.getElementById("mapStage");
 
-  // Hide Fixed items that this user already acknowledged with "Okay"
   const visible = issues.filter(
     (item) => !(item.status === "Fixed" && dismissedFixedIds.has(String(item.id)))
   );
@@ -337,7 +401,7 @@ function render() {
     pin.style.left = `${px}%`;
     pin.style.top = `${py}%`;
     pin.title = isFixed
-      ? `[FIXED] ${item.bldg} • ${item.room} — Click to acknowledge`
+      ? `[FIXED] ${item.bldg} • ${item.room} — Click to acknowledge or re-report`
       : `[${statusText}] ${item.bldg} • ${item.room} • ${item.asset}: ${item.title}`;
     pin.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -358,7 +422,10 @@ function render() {
       ${isFixed ? `
         <div class="fixed-banner">
           <span>This issue has been fixed!</span>
-          <button type="button" class="btn-okay" onclick="dismissFixed('${item.id}')">Okay</button>
+          <div class="fixed-actions">
+            <button type="button" class="btn-rereport" onclick="reReportIssue('${item.id}')">Re-report</button>
+            <button type="button" class="btn-okay" onclick="dismissFixed('${item.id}')">Okay</button>
+          </div>
         </div>` : ""}
       <div class="issue-footer">
         <div class="badges">
@@ -408,7 +475,6 @@ function selectBuilding(name) {
   openModal();
 }
 
-// Map real GPS (lat, lng) onto Livemap_demo_clean.png (x%, y%)
 function detectLocation() {
   const status = document.getElementById("gpsStatus");
   const dot = document.getElementById("userDot");
@@ -451,11 +517,15 @@ function detectLocation() {
 }
 
 function openModal() {
+  rereportSource = null;
+  document.querySelector("#reportModal h3").textContent = "Report a Campus Issue";
   updateDynamicForm();
   document.getElementById("reportModal").classList.add("open");
 }
 
 function closeModal() {
+  rereportSource = null;
+  document.querySelector("#reportModal h3").textContent = "Report a Campus Issue";
   document.getElementById("reportModal").classList.remove("open");
 }
 
@@ -471,25 +541,33 @@ document.getElementById("reportForm").addEventListener("submit", async (e) => {
     const areaPreset = document.getElementById("areaPreset").value;
     let roomText = areaPreset;
 
-    if (bldg === "CSE Block" && areaPreset.startsWith("Classroom")) {
+    if (bldg === "Senior GH" && areaPreset === "Hostel Room") {
+      roomText = `Room ${document.getElementById("roomSelect").value}`;
+    } else if (bldg === "CSE Block" && areaPreset.startsWith("Classroom")) {
       roomText = document.getElementById("roomInput").value.trim().toUpperCase();
-    } else if (bldg === "Senior GH" && areaPreset === "Hostel Room (1–26)") {
-      const val = document.getElementById("roomInput").value.trim().toUpperCase();
-      roomText = val.startsWith("ROOM") ? val : `Room ${val}`;
     }
+
+    const rawTitle = document.getElementById("titleInput").value.trim();
+    const finalTitle = rereportSource ? `[Re-reported] ${rawTitle}` : rawTitle;
 
     await addReport({
       bldg,
       floor: document.getElementById("floorInput").value,
       room: roomText,
       asset: document.getElementById("assetInput").value,
-      title: document.getElementById("titleInput").value.trim(),
+      title: finalTitle,
       sev: document.getElementById("sevInput").value,
       photo: uploadedPhotoData,
+      reopenedFrom: rereportSource ? String(rereportSource.id) : null,
       mapVersion: 3,
       x: Math.min(96, Math.max(4, base.x + (Math.random() - 0.5) * 3.5)),
       y: Math.min(94, Math.max(6, base.y + (Math.random() - 0.5) * 3.5))
     });
+
+    if (rereportSource) {
+      dismissedFixedIds.add(String(rereportSource.id));
+      localStorage.setItem("cp_dismissed_fixed", JSON.stringify([...dismissedFixedIds]));
+    }
 
     uploadedPhotoData = "";
     const preview = document.getElementById("photoPreview");
@@ -564,6 +642,7 @@ updateDynamicForm();
 window.setFilter = setFilter;
 window.upvote = upvote;
 window.dismissFixed = dismissFixed;
+window.reReportIssue = reReportIssue;
 window.selectBuilding = selectBuilding;
 window.showLockedZone = showLockedZone;
 window.detectLocation = detectLocation;
