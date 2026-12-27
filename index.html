@@ -10,20 +10,21 @@
   <style>
     :root {
       --bg: #A8D1D1;
-      --glass: rgba(255, 255, 255, 0.74);
-      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass: rgba(255, 255, 255, 0.34);
+      --glass-card: rgba(255, 255, 255, 0.44);
+      --glass-strong: rgba(255, 255, 255, 0.62);
       --wire: #0B2E31;
       --accent: #0F4C5C;
       --accent-hover: #0A3540;
-      --accent-soft: rgba(15, 76, 92, 0.1);
+      --accent-soft: rgba(15, 76, 92, 0.14);
       --ink: #0F1F22;
-      --muted: #3A5559;
-      --border: rgba(15, 76, 92, 0.18);
-      --radius: 12px;
+      --muted: #244045;
+      --border: rgba(15, 76, 92, 0.22);
+      --radius: 14px;
       --high: #EF4444;
       --med: #F59E0B;
       --low: #10B981;
-      --shadow: 0 12px 32px rgba(10, 46, 48, 0.12);
+      --shadow: 0 12px 34px rgba(10, 46, 48, 0.14);
     }
 
     * {
@@ -44,7 +45,7 @@
     /* Animated Pulsing Dark Glowing Wires Background (Parallax) */
     .wire-bg {
       position: fixed;
-      inset: -8% 0 -8% 0;
+      inset: -10% 0 -10% 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
@@ -53,21 +54,21 @@
     .wire-bg svg {
       width: 100%;
       height: 100%;
-      opacity: 0.48;
-      filter: drop-shadow(0 0 6px rgba(11, 46, 49, 0.55));
+      opacity: 0.56;
+      filter: drop-shadow(0 0 7px rgba(11, 46, 49, 0.6));
     }
     .wire-path {
       fill: none;
       stroke: var(--wire);
-      stroke-width: 1.2;
+      stroke-width: 1.35;
       stroke-dasharray: 220 140;
       animation: wireFlow 14s linear infinite;
     }
     .wire-path.slow {
-      stroke-width: 0.9;
+      stroke-width: 1;
       stroke-dasharray: 120 180;
       animation: wireFlow 22s linear infinite reverse;
-      opacity: 0.65;
+      opacity: 0.7;
     }
     .wire-node {
       fill: var(--wire);
@@ -79,10 +80,10 @@
     }
     @keyframes nodePulse {
       0%, 100% { opacity: 0.35; r: 2.5; }
-      50% { opacity: 1; r: 4.5; }
+      50% { opacity: 1; r: 5; }
     }
 
-    /* Frosted Sticky Navbar */
+    /* More Transparent Frosted Sticky Navbar */
     header {
       position: sticky;
       top: 0;
@@ -91,10 +92,10 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 32px;
-      background: rgba(255, 255, 255, 0.68);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.36);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.5);
     }
     .brand {
       display: flex;
@@ -121,8 +122,8 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 0.66rem;
       font-weight: 700;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.5);
       color: #065F46;
     }
     .live-dot {
@@ -144,7 +145,7 @@
       padding: 8px 14px;
       font-weight: 600;
       font-size: 0.84rem;
-      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
       border: 1px solid transparent;
       text-decoration: none;
     }
@@ -169,7 +170,7 @@
       border-color: var(--border);
       color: var(--accent);
     }
-    .nav-link:hover { background: rgba(15, 76, 92, 0.18); }
+    .nav-link:hover { background: rgba(15, 76, 92, 0.22); }
 
     /* Status Strip */
     .status-strip {
@@ -181,7 +182,7 @@
       flex-wrap: wrap;
       gap: 12px;
       padding: 8px 32px;
-      background: rgba(15, 76, 92, 0.08);
+      background: rgba(15, 76, 92, 0.1);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       font-family: "JetBrains Mono", monospace;
@@ -191,37 +192,40 @@
     .strip-group { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
     .strip-item strong { color: var(--accent); }
 
-    /* Main Laptop-First Layout */
+    /* Centered Vertical Layout: Map First, Scroll Down for Insta Feed */
     main {
       position: relative;
       z-index: 10;
-      display: grid;
-      grid-template-columns: 1.75fr 1fr;
-      gap: 22px;
-      padding: 22px 32px 48px;
-      max-width: 1480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      padding: 26px 24px 64px;
+      max-width: 1240px;
       margin: 0 auto;
-      align-items: start;
-    }
-    @media (max-width: 1024px) {
-      main { grid-template-columns: 1fr; padding: 16px; }
-      header, .status-strip { padding: 12px 16px; }
     }
 
     .panel {
+      width: 100%;
       background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.55);
       outline: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 20px;
       box-shadow: var(--shadow);
     }
+    .panel-map-wrap {
+      max-width: 1040px;
+    }
+    .panel-feed-wrap {
+      max-width: 680px;
+    }
     .panel-title {
-      font-size: 0.96rem;
+      font-size: 1rem;
       font-weight: 700;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -232,20 +236,33 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 0.7rem;
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
     }
 
-    /* Sticky Map Panel on Laptop */
-    .map-panel { position: sticky; top: 102px; }
-    @media (max-width: 1024px) { .map-panel { position: static; } }
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      cursor: pointer;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      margin-top: 12px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .scroll-cue:hover { transform: translateY(2px); background: rgba(255,255,255,0.85); }
 
     .campus-map {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 11;
+      aspect-ratio: 16 / 10;
       border-radius: 10px;
       border: 1.5px solid var(--accent);
-      box-shadow: 0 14px 36px rgba(10, 46, 48, 0.22), 0 0 0 4px rgba(15, 76, 92, 0.08);
+      box-shadow: 0 14px 36px rgba(10, 46, 48, 0.24), 0 0 0 4px rgba(15, 76, 92, 0.08);
       overflow: hidden;
       background: #0B191B;
       cursor: grab;
@@ -281,12 +298,12 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: rgba(15, 31, 34, 0.86);
+      background: rgba(15, 31, 34, 0.88);
       color: #FFFFFF;
       border: 1.5px solid #A8D1D1;
       border-radius: 8px;
-      padding: 3px 8px;
-      font-size: 0.65rem;
+      padding: 4px 9px;
+      font-size: 0.68rem;
       font-weight: 700;
       backdrop-filter: blur(6px);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -295,42 +312,56 @@
     .zone-hotspot.active-zone:hover {
       background: var(--accent);
       border-color: #FFFFFF;
-      transform: translate(-50%, -50%) scale(1.08);
+      transform: translate(-50%, -50%) scale(1.09);
     }
 
-    /* Other Campus Blocks: Hover Only (Tiny Dot until Hovered) */
+    /* Inactive Campus Blocks: BIGGER Visible Dots + Icon & Label on Hover */
     .zone-hotspot.locked-zone {
-      width: 10px;
-      height: 10px;
+      width: 16px;
+      height: 16px;
       padding: 0;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.45);
-      border: 1px solid rgba(15, 31, 34, 0.65);
-      z-index: 4;
+      background: rgba(15, 31, 34, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 0 0 3px rgba(15, 31, 34, 0.28), 0 4px 10px rgba(0, 0, 0, 0.32);
+      z-index: 5;
       display: flex;
       align-items: center;
       justify-content: center;
     }
+    .zone-hotspot.locked-zone::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #A8D1D1;
+    }
     .zone-hotspot.locked-zone .zone-label {
       position: absolute;
-      bottom: 14px;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(4px);
+      transform: translateX(-50%) translateY(5px);
       opacity: 0;
       pointer-events: none;
-      background: rgba(15, 31, 34, 0.88);
-      color: #E2F1F1;
-      border: 1px solid rgba(168, 209, 209, 0.5);
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 0.58rem;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 31, 34, 0.92);
+      color: #F0F9F9;
+      border: 1.5px solid #A8D1D1;
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 0.65rem;
+      font-weight: 700;
       white-space: nowrap;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
       transition: opacity 0.18s ease, transform 0.18s ease;
     }
     .zone-hotspot.locked-zone:hover {
-      background: #FFFFFF;
-      transform: translate(-50%, -50%) scale(1.25);
+      background: var(--accent);
+      border-color: #FFFFFF;
+      transform: translate(-50%, -50%) scale(1.22);
       z-index: 9;
     }
     .zone-hotspot.locked-zone:hover .zone-label {
@@ -353,7 +384,7 @@
       height: 34px;
       padding: 0;
       border-radius: 9px;
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.72);
       backdrop-filter: blur(10px);
       color: var(--ink);
       border: 1px solid rgba(15, 76, 92, 0.25);
@@ -417,65 +448,71 @@
     }
 
     /* Filter Pills */
-    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
     .filter-pill {
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.55);
       border: 1px solid var(--border);
-      color: var(--muted);
+      color: var(--ink);
     }
+    .filter-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
     .filter-pill.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #FFFFFF;
     }
 
-    /* Spacious Instagram-Style Neutral Feed Cards */
+    /* Spacious Instagram-Style Frosted Feed Cards with Hover Animation */
     .feed-list {
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      padding-right: 2px;
+      gap: 22px;
     }
     .issue-card {
       position: relative;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      background: var(--glass-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      outline: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 6px 18px rgba(10, 46, 48, 0.06);
-      transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+      gap: 12px;
+      box-shadow: 0 8px 22px rgba(10, 46, 48, 0.08);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.25s ease,
+                  border-color 0.25s ease,
+                  background 0.25s ease;
     }
     .issue-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 26px rgba(10, 46, 48, 0.12);
+      transform: translateY(-5px) scale(1.012);
+      background: rgba(255, 255, 255, 0.62);
+      border-color: rgba(15, 76, 92, 0.45);
+      box-shadow: 0 18px 36px rgba(10, 46, 48, 0.16), 0 0 0 1px rgba(15, 76, 92, 0.15);
     }
     .issue-card.highlight {
-      transform: scale(1.015);
-      box-shadow: 0 0 0 3px var(--accent), 0 14px 30px rgba(15, 76, 92, 0.25);
+      transform: scale(1.02);
+      box-shadow: 0 0 0 3px var(--accent), 0 18px 36px rgba(15, 76, 92, 0.28);
     }
-    /* Dimmed + Subtle Checkmark Overlay when Fixed */
     .issue-card:has(.fixed-banner) {
-      opacity: 0.82;
-      background: rgba(248, 252, 250, 0.9);
+      opacity: 0.85;
     }
     .issue-card:has(.fixed-banner)::before {
       content: "✓";
       position: absolute;
-      top: 12px;
-      right: 14px;
+      top: 14px;
+      right: 16px;
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: rgba(16, 185, 129, 0.18);
+      background: rgba(16, 185, 129, 0.2);
       color: #047857;
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      border: 1px solid rgba(16, 185, 129, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -484,38 +521,81 @@
       pointer-events: none;
     }
 
-    .issue-meta {
+    .card-header {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--muted);
-      gap: 8px;
+      gap: 10px;
       padding-right: 28px;
     }
-    .issue-title {
-      font-size: 1rem;
+    .avatar-row { display: flex; align-items: center; gap: 10px; }
+    .zone-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      border: 2px solid rgba(255,255,255,0.8);
+      flex-shrink: 0;
+    }
+    .card-loc {
+      font-size: 0.84rem;
       font-weight: 700;
-      line-height: 1.35;
+      color: var(--ink);
+    }
+    .card-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .issue-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.38;
       color: var(--ink);
     }
     .thumb {
       width: 100%;
       aspect-ratio: 4 / 3;
-      max-height: 280px;
+      max-height: 380px;
       object-fit: cover;
-      border-radius: 9px;
-      border: 1px solid rgba(15, 76, 92, 0.12);
+      border-radius: 10px;
+      border: 1px solid rgba(15, 76, 92, 0.14);
     }
-    .issue-footer {
+
+    /* Instagram-style Action Row: Upvote, Comment, Flag/Spam */
+    .insta-actions {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding-top: 8px;
-      border-top: 1px solid rgba(15, 76, 92, 0.08);
+      justify-content: space-between;
       gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(15, 76, 92, 0.12);
     }
+    .insta-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .action-btn.voted { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .action-btn.flag-btn:hover { border-color: #DC2626; color: #DC2626; background: rgba(254, 242, 242, 0.85); }
+    .action-btn.flagged { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.5); color: #B91C1C; }
+
     .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .tag {
       font-family: "JetBrains Mono", monospace;
@@ -535,35 +615,63 @@
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
-    .status-Open { background: rgba(239, 68, 68, 0.12); color: #B91C1C; }
-    .status-InProgress { background: rgba(245, 158, 11, 0.14); color: #B45309; }
-    .status-Fixed { background: rgba(16, 185, 129, 0.14); color: #047857; }
+    .status-Open { background: rgba(239, 68, 68, 0.14); color: #B91C1C; }
+    .status-InProgress { background: rgba(245, 158, 11, 0.18); color: #B45309; }
+    .status-Fixed { background: rgba(16, 185, 129, 0.18); color: #047857; }
 
-    .upvote-btn {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      color: var(--ink);
+    /* Expandable Comments Box */
+    .comments-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(15, 76, 92, 0.18);
     }
-    .upvote-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .upvote-btn.voted { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .comments-box.open { display: flex; }
+    .comment-item {
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(15, 76, 92, 0.1);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .comment-time {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.64rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .comment-form { display: flex; gap: 6px; }
+    .comment-form input {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+    }
+    .comment-form button {
+      padding: 7px 14px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #FFFFFF;
+    }
 
-    /* Fixed Action Strip (Always Clear: Okay + Re-report) */
+    /* Fixed Action Strip */
     .fixed-banner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.42);
       color: #065F46;
-      padding: 8px 10px;
+      padding: 8px 12px;
       border-radius: 8px;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 700;
     }
     .fixed-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -578,7 +686,7 @@
     }
     .btn-okay:hover { background: #065F46; }
     .btn-rereport {
-      background: #FFFFFF;
+      background: rgba(255,255,255,0.88);
       color: #B91C1C;
       border: 1px solid rgba(239, 68, 68, 0.45);
       border-radius: 6px;
@@ -592,7 +700,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(11, 46, 49, 0.42);
+      background: rgba(11, 46, 49, 0.4);
       backdrop-filter: blur(4px);
       display: flex;
       justify-content: flex-end;
@@ -601,18 +709,15 @@
       pointer-events: none;
       transition: opacity 0.25s ease;
     }
-    .modal-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
     .modal {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(22px);
       width: 100%;
       max-width: 440px;
       height: 100vh;
       padding: 26px 24px;
-      border-left: 1px solid var(--border);
+      border-left: 1px solid rgba(255, 255, 255, 0.7);
       box-shadow: -16px 0 44px rgba(10, 46, 48, 0.22);
       overflow-y: auto;
       transform: translateX(100%);
@@ -620,16 +725,13 @@
       display: flex;
       flex-direction: column;
     }
-    .modal-backdrop.open .modal {
-      transform: translateX(0);
-    }
+    .modal-backdrop.open .modal { transform: translateX(0); }
     .modal h3 {
       font-size: 1.2rem;
       font-weight: 700;
       margin-bottom: 18px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
-      letter-spacing: -0.02em;
     }
     .field { margin-bottom: 14px; display: flex; flex-direction: column; gap: 5px; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -647,9 +749,8 @@
       border: 1px solid var(--border);
       font-size: 0.88rem;
       color: var(--ink);
-      background: #FFFFFF;
+      background: rgba(255, 255, 255, 0.88);
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     input:focus, select:focus {
       border-color: var(--accent);
@@ -672,9 +773,8 @@
       padding-top: 18px;
       border-top: 1px solid var(--border);
     }
-    .btn-ghost { background: rgba(15, 76, 92, 0.08); color: var(--ink); }
+    .btn-ghost { background: rgba(15, 76, 92, 0.1); color: var(--ink); }
 
-    /* Empty State & Toast */
     .empty-state {
       text-align: center;
       padding: 40px 18px;
@@ -682,7 +782,7 @@
       font-size: 0.88rem;
       border: 1.5px dashed var(--border);
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.35);
     }
     .toast {
       position: fixed;
@@ -704,13 +804,10 @@
       text-align: center;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* Placeholder space for footer (to be added later) */
     .footer-slot { min-height: 24px; }
   </style>
 </head>
 <body>
-  <!-- Animated Dark Glowing Wires Behind Frosted Glass -->
   <div class="wire-bg" id="wireBg" aria-hidden="true">
     <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <path class="wire-path" d="M-40,140 C260,80 420,260 760,180 C1080,110 1220,290 1500,200" />
@@ -750,7 +847,8 @@
   </div>
 
   <main>
-    <section class="panel map-panel">
+    <!-- Centered Hero Map -->
+    <section class="panel panel-map-wrap">
       <div class="panel-title">
         <span>Live Campus Map</span>
         <span class="gps-status">HOVER DOTS FOR OTHER BLOCKS</span>
@@ -764,32 +862,35 @@
         <div class="map-stage" id="mapStage">
           <img src="./Livemap_demo_clean.png" alt="Campus map" draggable="false" />
 
-          <!-- 4 Active Zones (Tiny Icons + Labels) -->
+          <!-- 4 Active Zones -->
           <button type="button" class="zone-hotspot active-zone" style="left:36%; top:28%;" onclick="selectBuilding('CSE Block')">💻 CSE Block</button>
           <button type="button" class="zone-hotspot active-zone" style="left:82%; top:18%;" onclick="selectBuilding('GH Mess')">🍽️ GH Mess</button>
           <button type="button" class="zone-hotspot active-zone" style="left:86%; top:24%;" onclick="selectBuilding('GH Court')">🏸 GH Court</button>
           <button type="button" class="zone-hotspot active-zone" style="left:93%; top:20%;" onclick="selectBuilding('Senior GH')">🏠 Senior GH</button>
 
-          <!-- Other Campus Blocks (Hover Only) -->
-          <button type="button" class="zone-hotspot locked-zone" style="left:49%; top:11%;" onclick="showLockedZone('Junior BH')"><span class="zone-label">Junior BH</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:11%;" onclick="showLockedZone('New BH')"><span class="zone-label">New BH</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:24%;" onclick="showLockedZone('BH Court')"><span class="zone-label">BH Court</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:70%; top:24%;" onclick="showLockedZone('Sports Ground')"><span class="zone-label">Sports Ground</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:33%; top:52%;" onclick="showLockedZone('Big Court')"><span class="zone-label">Big Court</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:46%;" onclick="showLockedZone('EEE & ECE')"><span class="zone-label">EEE &amp; ECE</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:64%;" onclick="showLockedZone('AIML Dept')"><span class="zone-label">AIML Dept</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:44%; top:78%;" onclick="showLockedZone('Idea Lab / Hall')"><span class="zone-label">Idea Lab / Hall</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:36%; top:93%;" onclick="showLockedZone('1st Year Block')"><span class="zone-label">1st Year Block</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:60%; top:92%;" onclick="showLockedZone('Annexure Block (Ground: Girls Mess · Top 3: 1st Yr Classes)')"><span class="zone-label">Annexure Block</span></button>
-          <button type="button" class="zone-hotspot locked-zone" style="left:71%; top:92%;" onclick="showLockedZone('Boys Mess')"><span class="zone-label">Boys Mess</span></button>
+          <!-- Bigger Inactive Dots with Hover Icons + Labels -->
+          <button type="button" class="zone-hotspot locked-zone" style="left:49%; top:11%;" onclick="showLockedZone('Junior BH')"><span class="zone-label">🛏️ Junior BH</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:11%;" onclick="showLockedZone('New BH')"><span class="zone-label">🏗️ New BH</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:24%;" onclick="showLockedZone('BH Court')"><span class="zone-label">🏐 BH Court</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:70%; top:24%;" onclick="showLockedZone('Sports Ground')"><span class="zone-label">⚽ Sports Ground</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:33%; top:52%;" onclick="showLockedZone('Big Court')"><span class="zone-label">🏟️ Big Court</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:58%; top:46%;" onclick="showLockedZone('EEE & ECE')"><span class="zone-label">⚡ EEE &amp; ECE</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:59%; top:64%;" onclick="showLockedZone('AIML Dept')"><span class="zone-label">🤖 AIML Dept</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:44%; top:78%;" onclick="showLockedZone('Idea Lab / Hall')"><span class="zone-label">💡 Idea Lab / Hall</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:36%; top:93%;" onclick="showLockedZone('1st Year Block')"><span class="zone-label">🎓 1st Year Block</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:60%; top:92%;" onclick="showLockedZone('Annexure Block (Ground: Girls Mess · Top 3: 1st Yr Classes)')"><span class="zone-label">🏢 Annexure Block</span></button>
+          <button type="button" class="zone-hotspot locked-zone" style="left:71%; top:92%;" onclick="showLockedZone('Boys Mess')"><span class="zone-label">🍛 Boys Mess</span></button>
 
-          <!-- Live GPS Blue Dot -->
           <div class="user-dot" id="userDot" title="You are here"></div>
         </div>
       </div>
+      <div style="text-align:center;">
+        <button type="button" class="scroll-cue" onclick="document.getElementById('feedSection').scrollIntoView({behavior:'smooth'})">↓ Scroll down to Live Feed</button>
+      </div>
     </section>
 
-    <section class="panel">
+    <!-- Centered Scroll-Down Instagram-Style Feed -->
+    <section class="panel panel-feed-wrap" id="feedSection">
       <div class="panel-title">
         <span>Live Feed</span>
         <span class="gps-status" id="issueCount">0 Active Pins</span>
@@ -876,7 +977,6 @@
     </div>
   </div>
 
-  <!-- Soft Parallax Scroll for Background Wires -->
   <script>
     window.addEventListener("scroll", () => {
       const bg = document.getElementById("wireBg");

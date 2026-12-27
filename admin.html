@@ -11,7 +11,7 @@
     :root {
       --bg: #081214;
       --surface: #0D1B1E;
-      --surface-hover: #13282C;
+      --surface-hover: #132A2E;
       --accent: #A8D1D1;
       --accent-strong: #2DD4BF;
       --ink: #E6F4F4;
@@ -44,21 +44,14 @@
       align-items: center;
       justify-content: space-between;
       padding: 10px 28px;
-      background: rgba(8, 18, 20, 0.88);
+      background: rgba(8, 18, 20, 0.86);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 20;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 700; }
     .role-pill {
       padding: 2px 8px;
       border-radius: 4px;
@@ -79,9 +72,9 @@
       padding: 6px 12px;
       border-radius: 6px;
       background: var(--accent);
-      transition: 0.15s ease;
+      transition: transform 0.16s ease, background 0.16s ease;
     }
-    .nav-link:hover { background: var(--accent-strong); }
+    .nav-link:hover { background: var(--accent-strong); transform: translateY(-1px); }
 
     main {
       max-width: 1400px;
@@ -92,7 +85,7 @@
       gap: 16px;
     }
 
-    /* Tinted Solid KPI Blocks (1st option) */
+    /* Tinted Solid KPI Blocks with Hover Lift Animation */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -101,12 +94,22 @@
     @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr; } }
     .kpi {
       border-radius: 8px;
-      padding: 14px 18px;
+      padding: 16px 18px;
       border: 1px solid transparent;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s ease,
+                  border-color 0.22s ease;
+    }
+    .kpi:hover {
+      transform: translateY(-4px);
     }
     .kpi.sky  { background: #0F2933; border-color: #1F5B70; }
+    .kpi.sky:hover  { border-color: #38BDF8; box-shadow: 0 12px 26px rgba(56, 189, 248, 0.16); }
     .kpi.rose { background: #2D1418; border-color: #6B212A; }
+    .kpi.rose:hover { border-color: #F87171; box-shadow: 0 12px 26px rgba(248, 113, 113, 0.16); }
     .kpi.mint { background: #0D2922; border-color: #1E6350; }
+    .kpi.mint:hover { border-color: #34D399; box-shadow: 0 12px 26px rgba(52, 211, 153, 0.16); }
+
     .kpi-label {
       font-family: "JetBrains Mono", monospace;
       font-size: 0.68rem;
@@ -126,12 +129,17 @@
     }
     .kpi-sub { font-size: 0.72rem; color: var(--muted); }
 
-    /* Dense Operational Table Panels */
     .panel {
-      background: rgba(13, 27, 30, 0.92);
+      background: rgba(13, 27, 30, 0.88);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .panel:hover {
+      border-color: rgba(45, 212, 191, 0.35);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
     }
     .toolbar {
       display: flex;
@@ -152,12 +160,10 @@
       background: var(--bg);
       color: var(--muted);
       cursor: pointer;
+      transition: 0.16s ease;
     }
-    .filter-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--bg);
-    }
+    .filter-btn:hover { border-color: var(--accent-strong); color: var(--ink); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
     .search-input {
       padding: 5px 10px;
       border-radius: 4px;
@@ -197,13 +203,20 @@
       top: 0;
     }
     td {
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-bottom: 1px solid rgba(28, 53, 58, 0.65);
       vertical-align: middle;
       font-family: "JetBrains Mono", monospace;
       font-size: 0.74rem;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
     }
-    tr:hover td { background: var(--surface-hover); }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td {
+      background: var(--surface-hover);
+    }
+    tbody tr:hover td:first-child {
+      box-shadow: inset 3px 0 0 var(--accent-strong);
+    }
     .issue-title { font-family: "Space Grotesk", sans-serif; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
     .issue-sub { font-size: 0.66rem; color: var(--muted); margin-top: 2px; }
     .batch-pill {
@@ -245,9 +258,105 @@
       cursor: pointer;
       transition: transform 0.15s;
     }
-    .admin-thumb:hover { transform: scale(1.18); border-color: var(--accent-strong); }
+    .admin-thumb:hover { transform: scale(1.22); border-color: var(--accent-strong); }
     .no-photo { font-size: 0.7rem; color: var(--muted); }
     .empty-row td { text-align: center; padding: 26px; color: var(--muted); }
+
+    /* Admin Slide-Over Issue Detail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 10, 12, 0.58);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: flex-end;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      background: rgba(13, 27, 30, 0.96);
+      backdrop-filter: blur(18px);
+      border-left: 1px solid var(--accent-strong);
+      box-shadow: -16px 0 44px rgba(0, 0, 0, 0.5);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-backdrop.open .drawer { transform: translateX(0); }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-head h3 {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.88rem;
+      color: var(--accent-strong);
+      letter-spacing: 0.04em;
+    }
+    .drawer-close {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .drawer-close:hover { border-color: var(--rose); color: var(--rose); }
+    .drawer-photo {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .drawer-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .meta-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .meta-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .meta-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .drawer-note {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
 
     .lightbox {
       position: fixed;
@@ -334,7 +443,7 @@
         <h3 style="font-family:'JetBrains Mono',monospace; font-size:0.82rem; font-weight:700; color:var(--emerald);">
           RESOLVED_ARCHIVE [<span id="fixedArchiveCount">0</span>]
         </h3>
-        <span style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--muted);">tracked separately from active queue</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--muted);">click any row to inspect details</span>
       </div>
       <div style="overflow-x:auto;">
         <table>
@@ -349,10 +458,80 @@
 
   <footer class="footer-slot"></footer>
 
+  <!-- Slide-Over Detail Drawer -->
+  <div class="drawer-backdrop" id="adminDrawer" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>// ISSUE_INSPECTOR</h3>
+        <button type="button" class="drawer-close" onclick="closeDrawer()">ESC [X]</button>
+      </div>
+      <div id="drawerTitle" style="font-size:1.1rem; font-weight:700; line-height:1.35;">Select a row</div>
+      <img id="drawerPhoto" class="drawer-photo" alt="Issue attachment" />
+      <div class="drawer-meta">
+        <div class="meta-box">
+          <div class="meta-label">Room / Asset ID</div>
+          <div class="meta-val" id="drawerRoom">—</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Floor Batch</div>
+          <div class="meta-val" id="drawerBatch">—</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Urgency Score</div>
+          <div class="meta-val" id="drawerScore">—</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Current Status</div>
+          <div class="meta-val" id="drawerStatus">—</div>
+        </div>
+      </div>
+      <div class="drawer-note">Tip: Use the Status dropdown in the row to update live status across student maps.</div>
+    </div>
+  </div>
+
   <div class="lightbox" id="photoLightbox" onclick="closePhoto()">
     <img id="lightboxImg" alt="Full issue photo" />
   </div>
 
+  <script>
+    function closeDrawer() {
+      document.getElementById("adminDrawer").classList.remove("open");
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDrawer();
+    });
+
+    // Open slide-over drawer when clicking any row (without touching admin.js)
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("select, button, a, .admin-thumb")) return;
+      const row = e.target.closest("#tableBody tr, #fixedTableBody tr");
+      if (!row || row.classList.contains("empty-row") || row.children.length < 6) return;
+
+      const title = row.children[0].querySelector(".issue-title")?.textContent?.trim() || row.children[0].textContent.trim();
+      const thumb = row.children[1].querySelector("img");
+      const room = row.children[2].textContent.trim();
+      const batch = row.children[3].textContent.trim();
+      const score = row.children[4].textContent.trim();
+      const statusSel = row.children[5].querySelector("select");
+      const statusText = statusSel ? statusSel.value : row.children[5].textContent.trim();
+
+      document.getElementById("drawerTitle").textContent = title;
+      document.getElementById("drawerRoom").textContent = room || "—";
+      document.getElementById("drawerBatch").textContent = batch || "—";
+      document.getElementById("drawerScore").textContent = score || "—";
+      document.getElementById("drawerStatus").textContent = statusText || "—";
+
+      const photoEl = document.getElementById("drawerPhoto");
+      if (thumb && thumb.src) {
+        photoEl.src = thumb.src;
+        photoEl.style.display = "block";
+      } else {
+        photoEl.style.display = "none";
+      }
+
+      document.getElementById("adminDrawer").classList.add("open");
+    });
+  </script>
   <script type="module" src="./admin.js"></script>
 </body>
 </html>

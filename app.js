@@ -1,6 +1,5 @@
 import { addReport, upvoteReport, subscribeToReports } from "./firebase-config.js";
 
-// Active zone roof anchors (%) on Livemap_demo_clean.png
 const buildingCoords = {
   "CSE Block": { x: 36, y: 28 },
   "GH Mess":   { x: 82, y: 18 },
@@ -8,7 +7,13 @@ const buildingCoords = {
   "Senior GH": { x: 93, y: 20 }
 };
 
-// Approximate GPS bounding box matching Livemap_demo_clean.png
+const zoneIcons = {
+  "CSE Block": "💻",
+  "GH Mess":   "🍽️",
+  "GH Court":  "🏸",
+  "Senior GH": "🏠"
+};
+
 const CAMPUS_BOUNDS = {
   north: 13.3607,
   south: 13.3568,
@@ -16,21 +21,18 @@ const CAMPUS_BOUNDS = {
   east: 80.1432
 };
 
-// Map older test report building names onto the 4 active zones
 const legacyZoneMap = {
   "Academic Block": "CSE Block",
   "Central Library": "CSE Block",
   "Girls Hostel": "Senior GH"
 };
 
-// Numbered CSE Classroom Fixtures: 9 Fans + 10 Lights
 const cseRoomAssets = [
   ...Array.from({ length: 9 }, (_, i) => `Fan ${i + 1}`),
   ...Array.from({ length: 10 }, (_, i) => `Light ${i + 1}`),
   "AC", "Projector", "Wi-Fi AP", "PC / System", "Water / Sink"
 ];
 
-// Exact floor, room series, and asset rules for the 4 active zones
 const blockConfig = {
   "CSE Block": {
     hasCrowdOption: true,
@@ -68,7 +70,6 @@ const blockConfig = {
   "Senior GH": {
     hasCrowdOption: false,
     floors: ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor"],
-    // 4 floors: Ground (101–126), 1st (201–226), 2nd (301–326), 3rd/Top (401–426)
     roomSeriesBase: {
       "Ground Floor": 100,
       "1st Floor": 200,
@@ -120,8 +121,12 @@ let uploadedPhotoData = "";
 let issues = [];
 let toastTimer = null;
 let rereportSource = null;
+
 const votedIds = new Set(JSON.parse(localStorage.getItem("cp_voted") || "[]"));
 const dismissedFixedIds = new Set(JSON.parse(localStorage.getItem("cp_dismissed_fixed") || "[]"));
+const flaggedIds = new Set(JSON.parse(localStorage.getItem("cp_flagged") || "[]"));
+const commentsMap = JSON.parse(localStorage.getItem("cp_comments") || "{}");
+const openCommentsSet = new Set();
 
 subscribeToReports((liveReports) => {
   issues = liveReports;
@@ -142,6 +147,12 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
 function showLockedZone(name) {
   showToast(`${name} is not active yet — tap CSE Block, Senior GH, GH Mess, or GH Court.`);
 }
@@ -151,6 +162,47 @@ function dismissFixed(id) {
   localStorage.setItem("cp_dismissed_fixed", JSON.stringify([...dismissedFixedIds]));
   render();
   showToast("Removed from your feed");
+}
+
+function toggleComments(id) {
+  const key = String(id);
+  if (openCommentsSet.has(key)) {
+    openCommentsSet.delete(key);
+  } else {
+    openCommentsSet.add(key);
+  }
+  const box = document.getElementById(`comments-${key}`);
+  if (box) box.classList.toggle("open");
+}
+
+function submitComment(event, id) {
+  event.preventDefault();
+  const key = String(id);
+  const input = document.getElementById(`comment-input-${key}`);
+  const text = (input?.value || "").trim();
+  if (!text) return;
+
+  if (!commentsMap[key]) commentsMap[key] = [];
+  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  commentsMap[key].push({ text, time });
+  localStorage.setItem("cp_comments", JSON.stringify(commentsMap));
+  openCommentsSet.add(key);
+  render();
+  showToast("Comment posted");
+}
+
+function flagIssue(id) {
+  const key = String(id);
+  if (flaggedIds.has(key)) {
+    showToast("Already flagged for review");
+    return;
+  }
+  const reason = prompt("Why are you reporting this pin? (e.g., Spam, Duplicate, Fake photo)", "Spam");
+  if (reason === null) return;
+  flaggedIds.add(key);
+  localStorage.setItem("cp_flagged", JSON.stringify([...flaggedIds]));
+  render();
+  showToast(`Flagged for review (${reason.trim() || "Spam"})`);
 }
 
 function reReportIssue(id) {
@@ -256,7 +308,6 @@ function syncAreaPresetAndAssets() {
   const isCrowd = cfg.hasCrowdOption && typeInput.value === "Crowd";
   const preset = areaPreset.value || "";
 
-  // Auto-generate room dropdown for Senior GH (101–126, 201–226, 301–326, 401–426)
   if (bldg === "Senior GH" && preset === "Hostel Room") {
     const base = cfg.roomSeriesBase[floorInput.value] || 100;
     const rooms = Array.from({ length: 26 }, (_, i) => String(base + i + 1));
@@ -386,6 +437,7 @@ function render() {
   }
 
   filtered.forEach((item, idx) => {
+    const key = String(item.id);
     const statusText = item.status || "Open";
     const isFixed = statusText === "Fixed";
     const pinColorClass = isFixed ? "low" : (item.sev || "med");
@@ -409,16 +461,35 @@ function render() {
     });
     mapEl.appendChild(pin);
 
-    const isVoted = votedIds.has(String(item.id));
+    const isVoted = votedIds.has(key);
+    const isFlagged = flaggedIds.has(key);
     const statusCls = "status-" + statusText.replace(/\s+/g, "");
+    const comments = commentsMap[key] || [];
+    const commentsOpen = openCommentsSet.has(key);
+    const icon = zoneIcons[mappedName] || "📍";
 
     const card = document.createElement("div");
     card.id = `card-${item.id}`;
     card.className = `issue-card ${pinColorClass}`;
     card.innerHTML = `
-      <div class="issue-meta"><span>${item.bldg} · ${item.floor}</span><span>${item.room}</span></div>
-      <div class="issue-title">${item.title}</div>
+      <div class="card-header">
+        <div class="avatar-row">
+          <div class="zone-avatar">${icon}</div>
+          <div>
+            <div class="card-loc">${escapeHtml(item.bldg)} · ${escapeHtml(item.room)}</div>
+            <div class="card-sub">${escapeHtml(item.floor)}</div>
+          </div>
+        </div>
+        <span class="status-badge ${statusCls}">${statusText}</span>
+      </div>
+
+      <div class="issue-title">${escapeHtml(item.title)}</div>
       ${item.photo ? `<img class="thumb" src="${item.photo}" alt="Issue photo" />` : ""}
+
+      <div class="badges">
+        <span class="tag">${escapeHtml(item.asset)}</span>
+      </div>
+
       ${isFixed ? `
         <div class="fixed-banner">
           <span>This issue has been fixed!</span>
@@ -427,15 +498,34 @@ function render() {
             <button type="button" class="btn-okay" onclick="dismissFixed('${item.id}')">Okay</button>
           </div>
         </div>` : ""}
-      <div class="issue-footer">
-        <div class="badges">
-          <span class="tag">${item.asset}</span>
-          <span class="status-badge ${statusCls}">${statusText}</span>
+
+      <div class="insta-actions">
+        <div class="insta-left">
+          ${isFixed ? "" : `
+            <button type="button" class="action-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
+              ▲ ${isVoted ? "Upvoted" : "Upvote"} (${item.votes || 1})
+            </button>`}
+          <button type="button" class="action-btn" onclick="toggleComments('${item.id}')">
+            💬 ${comments.length}
+          </button>
         </div>
-        ${isFixed ? "" : `
-          <button class="upvote-btn ${isVoted ? "voted" : ""}" onclick="upvote('${item.id}')">
-            ${isVoted ? "✓" : "+1"} (${item.votes || 1})
-          </button>`}
+        <button type="button" class="action-btn flag-btn ${isFlagged ? "flagged" : ""}" onclick="flagIssue('${item.id}')">
+          ${isFlagged ? "🚩 Flagged" : "⚑ Report Spam"}
+        </button>
+      </div>
+
+      <div class="comments-box ${commentsOpen ? "open" : ""}" id="comments-${key}">
+        ${comments.length === 0
+          ? `<div style="font-size:0.76rem; color:var(--muted);">No comments yet — add an update.</div>`
+          : comments.map((c) => `
+              <div class="comment-item">
+                <span>${escapeHtml(c.text)}</span>
+                <span class="comment-time">${escapeHtml(c.time)}</span>
+              </div>`).join("")}
+        <form class="comment-form" onsubmit="submitComment(event, '${item.id}')">
+          <input type="text" id="comment-input-${key}" placeholder="Add a comment..." required />
+          <button type="submit">Post</button>
+        </form>
       </div>`;
     feed.appendChild(card);
   });
@@ -641,6 +731,9 @@ updateDynamicForm();
 
 window.setFilter = setFilter;
 window.upvote = upvote;
+window.toggleComments = toggleComments;
+window.submitComment = submitComment;
+window.flagIssue = flagIssue;
 window.dismissFixed = dismissFixed;
 window.reReportIssue = reReportIssue;
 window.selectBuilding = selectBuilding;
